@@ -1794,7 +1794,7 @@ function gather(cv){
   };
   const frame = now => {
     const t = now - start;
-    if (t < ENTER){ const e = easeOut(t / ENTER); draw(RMAX * (0.35 + 0.65 * e), -1.6 * (1 - e), 1.1 + 1.6 * (1 - e), 0, 0.45 + 0.55 * Math.pow(e, 2)); }   // 先端は中心でくっついたまま、すき間をあけた5本の帯が渦を描いて端まで広がり、今の形になる
+    if (t < ENTER){ const e = easeOut(t / ENTER); draw(RMAX * e, -1.6 * (1 - e), 1.1 + 1.6 * (1 - e), 0, 0.45 + 0.55 * Math.pow(e, 2)); }   // 中央の1点から、すき間をあけた5本の帯が渦を描いて画面の端まで広がり、今の形になる
     else if (t < ENTER + SHRINK){ const e = easeIn((t - ENTER) / SHRINK);                                                       // そのまま回りながら中心へ縮む
       draw(Math.max(0, RMAX * (1 - e) * (1 - e * 0.04) + 22 * e * (1 - e)), e * 4.2, 1.1 + e * 2.4); }
     else { cv.remove(); return; }
