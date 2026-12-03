@@ -1774,21 +1774,25 @@ function gather(cv){
   if (!cv) return;
   const dpr = Math.min(2, devicePixelRatio || 1), W = cv.clientWidth, H = cv.clientHeight; cv.width = W * dpr; cv.height = H * dpr;
   const g = cv.getContext('2d'); g.scale(dpr, dpr);
-  const cx = W / 2, cy = H / 2, RMAX = Math.hypot(W, H) * 0.56;
+  const cx = W / 2, cy = H / 2, RMAX = Math.hypot(W, H) * 0.62;
   const cols = ['#EC5D47', '#F6C45A', '#B4D844', '#629EF8', '#846EE3'];   // 時計回りに 赤・黄・緑・青・紫（上から右回り）
   const ENTER = 900, SHRINK = 1000, start = performance.now();
   const easeIn = x => x * x * x, easeOut = x => 1 - Math.pow(1 - x, 3);
   // rin: 帯の内側の半径（端から来る間は外にある）, frac: 扇の幅（1未満だと色と色の間にすき間）
+  // 1枚の羽は三日月のような形：中心の先端から、なめらかな弧を描いてふくらみ、外側の先端でまた細くとがる（角のない形）
   const draw = (R, rot, twist, rin = 0, frac = 1) => {
     g.clearRect(0, 0, W, H); if (R <= 0.5) return;
-    const N = 40, seg = Math.PI * 2 / 5, w = seg * frac;
+    const N = 70, seg = Math.PI * 2 / 5;
     for (let i = 0; i < 5; i++){
-      const mid = -Math.PI / 2 + i * seg + rot, a1 = mid - w / 2, a2 = mid + w / 2, th = r => twist * Math.pow(r / R, 0.85);
-      g.beginPath();
-      for (let k = 0; k <= N; k++){ const r = rin + (R - rin) * k / N, a = a1 + th(r); const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r; k ? g.lineTo(x, y) : g.moveTo(x, y); }
-      for (let k = 0; k <= 12; k++){ const a = a1 + twist + w * k / 12; g.lineTo(cx + Math.cos(a) * R, cy + Math.sin(a) * R); }
-      for (let k = N; k >= 0; k--){ const r = rin + (R - rin) * k / N, a = a2 + th(r); g.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); }
-      if (rin > 0) for (let k = 12; k >= 0; k--){ const a = a1 + th(rin) + w * k / 12; g.lineTo(cx + Math.cos(a) * rin, cy + Math.sin(a) * rin); }
+      // 背骨：中心から外へ、きれいな弧（らせん）を描く線。幅は背骨に直角に取り、両端で0になる三日月形
+      const mid = -Math.PI / 2 + i * seg + rot, tw = twist * 1.35;
+      const sp = u => { const r = R * u, a = mid + tw * u; return [cx + Math.cos(a) * r, cy + Math.sin(a) * r]; };
+      const hw = u => R * 0.17 * frac * Math.pow(Math.sin(Math.PI * Math.pow(u, 0.75)), 1.1);
+      const pt = (u, side) => { const [x, y] = sp(u), [x2, y2] = sp(Math.min(1, u + 0.004)), [x1, y1] = sp(Math.max(0, u - 0.004)), dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy) || 1;
+        return [x - dy / L * hw(u) * side, y + dx / L * hw(u) * side]; };
+      g.beginPath(); g.moveTo(cx, cy);
+      for (let k = 1; k <= N; k++){ const [x, y] = pt(k / N, -1); g.lineTo(x, y); }
+      for (let k = N - 1; k >= 1; k--){ const [x, y] = pt(k / N, 1); g.lineTo(x, y); }
       g.closePath(); g.fillStyle = cols[i]; g.fill();
     }
   };
