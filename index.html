@@ -1061,7 +1061,7 @@ window.Haptic = Haptic;
 /* ================= HOME ================= */
 /* ================= スタート画面のロゴのあそび =================
    起動アニメーションの最後（アイコン＋ARTORO＋「タップしてはじめる」）の画面で、2秒そのままにしておくと、
-   10種類のあそびがランダムな順番で次々にくり返される。ロゴをタップしてもひとつ起きる。「タップしてはじめる」で終わる */
+   9種類のあそびがランダムな順番で次々にくり返される。ロゴをタップしてもひとつ起きる。「タップしてはじめる」で終わる */
 const LOGO_COLS = ['#EC5D47', '#F6C45A', '#9CC832', '#629EF8', '#846EE3'];
 let logoBusy = false, logoBag = [];
 const logoParts = () => { const el = document.querySelector('.splash .sp-mid'); if (!el) return null;
@@ -1110,14 +1110,6 @@ const LOGO_PLAYS = {
       const up = (i % 2 ? 10 : -10) * v;
       return ani(l, [{ transform: 'none' }, { transform: `translate(${dx / 2}px,${up}px)`, offset: .14 }, { transform: `translate(${dx}px,0)`, offset: .28 }, { transform: `translate(${dx}px,0)`, offset: .68 },
         { transform: `translate(${dx / 2}px,${-up}px)`, offset: .82 }, { transform: 'none' }], { duration: 2000, easing: 'ease-in-out' }); })); },
-  // ⑨ アイコンが文字の上をぴょんぴょん渡って、最後は大ジャンプで帰ってくる
-  hop: ({ ic, ls, v }) => { const base = ic.offsetLeft + ic.offsetWidth / 2, xs = ls.map(l => l.offsetLeft + l.offsetWidth / 2 - base);
-    const lh = ls[0].offsetHeight, sc = Math.min(.55, lh * .9 / ic.offsetHeight), up = -(lh * .55 + ic.offsetHeight * sc * .3);
-    const kf = [{ transform: 'none' }], n = xs.length, tot = n + 2;
-    xs.forEach((x, k) => { kf.push({ transform: `translate(${(x + (k ? xs[k - 1] : 0)) / 2}px,${up - 12 * v}px) scale(${sc})`, offset: (k + .5) / tot }); kf.push({ transform: `translate(${x}px,${up}px) scale(${sc},${sc * .8})`, offset: (k + 1) / tot }); poko(k, k * .19 + .17); });
-    kf.push({ transform: `translate(${xs[n - 1] / 2}px,${up - 40 * v}px) scale(${sc}) rotate(-360deg)`, offset: (n + 1.2) / tot }); kf.push({ transform: 'none' });
-    ls.forEach((l, k) => ani(l, [{ transform: 'none' }, { transform: 'scale(1.1,.8)' }, { transform: 'none' }], { duration: 220, delay: (k + 1) / tot * 1900 - 60 }));
-    return ani(ic, kf, { duration: 1900, easing: 'ease-in-out' }); },
   // ⑩ 虹の5色が、文字の上を左から右へ流れていく
   rainbow: ({ ls, col }) => { poko(4); return Promise.all(ls.map((l, i) => ani(l, [{ color: col, offset: 0 }, ...LOGO_COLS.map((c, k) => ({ color: c, offset: (k + 1) / 7 })), { color: col, offset: 1 }], { duration: 1300, delay: i * 90 }))); },
 };
