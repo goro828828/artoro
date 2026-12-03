@@ -1774,25 +1774,22 @@ function gather(cv){
   if (!cv) return;
   const dpr = Math.min(2, devicePixelRatio || 1), W = cv.clientWidth, H = cv.clientHeight; cv.width = W * dpr; cv.height = H * dpr;
   const g = cv.getContext('2d'); g.scale(dpr, dpr);
-  const cx = W / 2, cy = H / 2, RMAX = Math.hypot(W, H) * 0.62;
+  const cx = W / 2, cy = H / 2, RMAX = Math.hypot(W, H) * 0.56;
   const cols = ['#EC5D47', '#F6C45A', '#B4D844', '#629EF8', '#846EE3'];   // 時計回りに 赤・黄・緑・青・紫（上から右回り）
   const ENTER = 900, SHRINK = 1000, start = performance.now();
   const easeIn = x => x * x * x, easeOut = x => 1 - Math.pow(1 - x, 3);
   // rin: 帯の内側の半径（端から来る間は外にある）, frac: 扇の幅（1未満だと色と色の間にすき間）
-  // 1枚の羽は三日月のような形：中心の先端から、なめらかな弧を描いてふくらみ、外側の先端でまた細くとがる（角のない形）
+  // 羽の形は今までの扇（外側は円の弧）のまま。左右のふちだけを、中心から外へ1本のきれいな円弧にする
   const draw = (R, rot, twist, rin = 0, frac = 1) => {
     g.clearRect(0, 0, W, H); if (R <= 0.5) return;
-    const N = 70, seg = Math.PI * 2 / 5;
+    const N = 48, seg = Math.PI * 2 / 5, tw = Math.min(twist, 1.45), D = R / Math.sin(tw);
+    const edge = (a, k) => { const th = tw * k / N, r = D * Math.sin(th); return [cx + Math.cos(a + th) * r, cy + Math.sin(a + th) * r]; };   // 中心を通る円の弧
     for (let i = 0; i < 5; i++){
-      // 背骨：中心から外へ、きれいな弧（らせん）を描く線。幅は背骨に直角に取り、両端で0になる三日月形
-      const mid = -Math.PI / 2 + i * seg + rot, tw = twist * 1.35;
-      const sp = u => { const r = R * u, a = mid + tw * u; return [cx + Math.cos(a) * r, cy + Math.sin(a) * r]; };
-      const hw = u => R * 0.17 * frac * Math.pow(Math.sin(Math.PI * Math.pow(u, 0.75)), 1.1);
-      const pt = (u, side) => { const [x, y] = sp(u), [x2, y2] = sp(Math.min(1, u + 0.004)), [x1, y1] = sp(Math.max(0, u - 0.004)), dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy) || 1;
-        return [x - dy / L * hw(u) * side, y + dx / L * hw(u) * side]; };
+      const a1 = -Math.PI / 2 - seg / 2 + i * seg + rot, a2 = a1 + seg * frac;
       g.beginPath(); g.moveTo(cx, cy);
-      for (let k = 1; k <= N; k++){ const [x, y] = pt(k / N, -1); g.lineTo(x, y); }
-      for (let k = N - 1; k >= 1; k--){ const [x, y] = pt(k / N, 1); g.lineTo(x, y); }
+      for (let k = 1; k <= N; k++){ const [x, y] = edge(a1, k); g.lineTo(x, y); }
+      g.arc(cx, cy, R, a1 + tw, a2 + tw);
+      for (let k = N; k >= 1; k--){ const [x, y] = edge(a2, k); g.lineTo(x, y); }
       g.closePath(); g.fillStyle = cols[i]; g.fill();
     }
   };
