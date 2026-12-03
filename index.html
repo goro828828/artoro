@@ -402,40 +402,47 @@ body.wo .home .hsub .mode{z-index:96}
 
 .toast{position:fixed;left:50%;bottom:calc(var(--nav-h) + env(safe-area-inset-bottom,0px) + 22px);transform:translateX(-50%);z-index:99;background:rgba(18,18,18,.92);color:#fff;padding:9px 16px;border-radius:14px;font-size:12.5px;width:max-content;max-width:min(420px,calc(100% - 32px));animation:pop .2s;text-align:center}
 @media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition:none!important}}
-/* ---------- 起動アニメーション ---------- */
-.splash{position:fixed;inset:0;z-index:200;background:#FBFCFC;overflow:hidden;display:grid;place-items:center;transition:opacity .5s ease,visibility .5s;cursor:pointer}
+/* ---------- 起動アニメーション（絵コンテ：①浮かぶオブジェクト＋ロード ②5色が渦を巻いて中心へ ③アイコン ④文字が1字ずつ＋タップしてはじめる） ---------- */
+.splash{position:fixed;inset:0;z-index:200;background:#FBFCFC;overflow:hidden;transition:opacity .5s ease,visibility .5s}
 .splash.out{opacity:0;visibility:hidden}
-.splash .deco{position:absolute;pointer-events:none}
-.splash .deco svg{display:block;overflow:visible}
-.sp-purple{width:44vmin;height:44vmin;right:-12vmin;top:-8vmin;border-radius:50%;background:#886DEB;animation:spIn .9s .05s cubic-bezier(.2,1.3,.4,1) both,spBob 5s 1s ease-in-out infinite}
-.sp-yellow{width:50vmin;height:50vmin;left:-14vmin;bottom:-16vmin;border-radius:50%;background:#FFC23F;animation:spIn .9s .15s cubic-bezier(.2,1.3,.4,1) both,spBob 6s 1.1s ease-in-out infinite reverse}
-.sp-coral{width:30vmin;height:30vmin;left:-8vmin;top:12vh;animation:spIn .9s .1s cubic-bezier(.2,1.3,.4,1) both,spBob 5.5s 1s ease-in-out infinite}
-.sp-zig{width:34vmin;right:6vmin;bottom:16vh;animation:spIn .9s .25s cubic-bezier(.2,1.3,.4,1) both,spWob 4s 1.2s ease-in-out infinite}
-.sp-swirl{width:26vmin;left:8vmin;top:6vh;animation:spIn .9s .3s cubic-bezier(.2,1.3,.4,1) both,spSpin 9s 1.2s linear infinite}
-.sp-dot{width:5vmin;height:5vmin;border-radius:50%;animation:spIn .7s cubic-bezier(.2,1.3,.4,1) both,spBob 3.5s 1s ease-in-out infinite}
-@keyframes spIn{from{transform:scale(0) rotate(-30deg);opacity:0}}
-@keyframes spBob{50%{translate:0 -2.2vmin}}
-@keyframes spWob{50%{rotate:8deg;translate:-1.5vmin 1vmin}}
-@keyframes spSpin{to{rotate:360deg}}
-.splash .zig path,.splash .swirl path{fill:none;stroke-linecap:round;stroke-linejoin:round}
-.splash .zig path{stroke:#4A9BF5;stroke-width:11}
-.splash .swirl path{stroke:#AAD900;stroke-width:10}
-/* 中央：飛んでくる色とロゴ */
-.sp-center{position:relative;display:flex;align-items:center;justify-content:center;width:100%;height:40vmin}
-.sp-logo{position:relative;width:30vmin;height:30vmin;max-width:170px;max-height:170px;flex:none;animation:spLogoLeft .7s 1.75s cubic-bezier(.6,0,.2,1) forwards}
-.sp-logo svg{width:100%;height:100%;overflow:visible}
-.sp-word{font-family:var(--f-latin);font-weight:700;font-size:clamp(34px,11vmin,64px);letter-spacing:.06em;color:#FF5A46;white-space:nowrap;max-width:0;overflow:hidden;opacity:0;animation:spWord .7s 1.85s cubic-bezier(.6,0,.2,1) forwards}
-@keyframes spLogoLeft{to{transform:scale(.72);margin-right:-1vmin}}
-@keyframes spWord{to{max-width:6.5em;opacity:1;margin-left:2vmin}}
-.sp-band{transform-box:fill-box;transform-origin:center;animation:spBand .45s cubic-bezier(.2,1.2,.4,1) both}
-@keyframes spBand{from{transform:translateX(var(--fx)) scaleX(.2);opacity:0}}
-.sp-slit{stroke:#FBFCFC;fill:none;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;animation:spDraw .45s 1.3s ease-out forwards}
+.sp-objs{position:absolute;inset:0;transition:opacity .5s ease,transform .7s cubic-bezier(.5,0,.8,.4)}
+.splash.p2 .sp-objs{opacity:0;transform:translateY(-30vh)}
+.sp-o{position:absolute;bottom:0;animation:spRise var(--d) linear infinite;animation-delay:var(--dl)}
+.sp-o > *{display:block;animation:spSway calc(var(--d) / 3) ease-in-out infinite alternate}
+@keyframes spRise{from{transform:translateY(25vh)}to{transform:translateY(-125vh)}}
+@keyframes spSway{from{translate:-2vmin 0;rotate:-6deg}to{translate:2vmin 0;rotate:6deg}}
+.sp-o svg{display:block;overflow:visible}
+.sp-load{position:absolute;right:max(20px,6vw);bottom:calc(env(safe-area-inset-bottom,0px) + 36px);width:min(42vw,200px);text-align:right;font-size:12px;font-weight:700;color:#888;letter-spacing:.08em;transition:opacity .4s}
+.sp-load .bar{margin-top:8px;height:6px;border-radius:3px;background:#E8E8EC;overflow:hidden}
+.sp-load .bar i{display:block;height:100%;width:0;border-radius:3px;background:linear-gradient(90deg,#FF5040,#FFC145,#A8D900,#4A9EFF,#8A72EC)}
+.splash.p2 .sp-load{opacity:0}
+/* ② 渦を巻いて中心へ */
+.sp-swirl{position:absolute;left:50%;top:50%;width:0;height:0}
+.sp-sw{position:absolute;left:0;top:0;width:var(--w);height:2.6vmin;margin:-1.3vmin 0 0;border-radius:1vmin;transform-origin:0 50%;opacity:0}
+.splash.p2 .sp-sw{animation:spSuck 1.3s cubic-bezier(.35,.05,.6,.6) forwards;animation-delay:var(--dl)}
+@keyframes spSuck{0%{opacity:0;transform:rotate(var(--a)) translateX(62vmax) rotate(-100deg) scaleX(1.4)}8%{opacity:1}88%{opacity:1}100%{opacity:0;transform:rotate(calc(var(--a) + 260deg)) translateX(0) rotate(-100deg) scaleX(.1)}}
+/* ③④ アイコンと文字 */
+.sp-mid{position:absolute;left:0;right:0;top:50%;height:0;display:flex;align-items:center;justify-content:center}
+.sp-tile{position:relative;flex:none;width:min(26vmin,132px);height:min(26vmin,132px);border-radius:24%;background:#fff;box-shadow:0 10px 30px rgba(0,0,0,.12),0 0 0 1px rgba(0,0,0,.03);opacity:0;transform:scale(.4)}
+.sp-tile svg{position:absolute;inset:12%;width:76%;height:76%;overflow:visible}
+.splash.p3 .sp-tile{animation:spTile .55s cubic-bezier(.2,1.4,.4,1) forwards}
+@keyframes spTile{to{opacity:1;transform:scale(1)}}
+.sp-band{opacity:0;transform-box:fill-box;transform-origin:center}
+.splash.p3 .sp-band{animation:spBand .4s cubic-bezier(.2,1.3,.4,1) forwards;animation-delay:var(--dl)}
+@keyframes spBand{from{opacity:0;transform:scale(.3)}to{opacity:1;transform:none}}
+.sp-slit{stroke-dasharray:1;stroke-dashoffset:1}
+.splash.p3 .sp-slit{animation:spDraw .4s .55s ease-out forwards}
 @keyframes spDraw{to{stroke-dashoffset:0}}
-.sp-streak{position:absolute;left:50%;top:50%;height:3.4vmin;width:34vmin;margin:-1.7vmin 0 0 -17vmin;border-radius:3vmin;opacity:0;animation:spFly .8s cubic-bezier(.3,.15,.35,1) both}
-@keyframes spFly{0%{opacity:1;transform:rotate(var(--a)) translateX(-80vmax) scaleX(1.6)}80%{opacity:1}100%{opacity:0;transform:rotate(var(--a)) translateX(-6vmin) scaleX(.2)}}
-.sp-tap{position:absolute;bottom:calc(env(safe-area-inset-bottom,0px) + 28px);left:0;right:0;text-align:center;font-size:11px;color:#aaa;opacity:0;animation:spFade .4s 2.6s forwards}
-@keyframes spFade{to{opacity:1}}
-@media (prefers-reduced-motion: reduce){.splash *{animation-duration:.01s!important;animation-delay:0s!important}}
+.sp-word{display:flex;overflow:hidden;max-width:0;transition:max-width .9s cubic-bezier(.5,0,.2,1),margin .9s cubic-bezier(.5,0,.2,1);font-family:var(--f-latin);font-weight:700;font-size:clamp(34px,10.5vmin,60px);letter-spacing:.04em;color:#FF5A46}
+.splash.p4 .sp-word{max-width:6em;margin-left:3.5vmin}
+.sp-word span{display:inline-block;opacity:0;transform:translateY(.4em)}
+.splash.p4 .sp-word span{animation:spLetter .35s cubic-bezier(.2,1.4,.4,1) forwards;animation-delay:calc(.12s + var(--i) * .13s)}
+@keyframes spLetter{to{opacity:1;transform:none}}
+.sp-start{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 56px);transform:translateX(-50%);height:52px;padding:0 34px;border-radius:26px;background:#FF5A46;color:#fff;font-size:15px;font-weight:700;letter-spacing:.12em;box-shadow:0 8px 20px rgba(255,90,70,.35);opacity:0;pointer-events:none;white-space:nowrap}
+.splash.p5 .sp-start{pointer-events:auto;animation:spStartIn .5s ease forwards,spBlink 1.8s .5s ease-in-out infinite}
+@keyframes spStartIn{from{opacity:0;transform:translate(-50%,10px)}to{opacity:1;transform:translateX(-50%)}}
+@keyframes spBlink{0%,100%{opacity:1}50%{opacity:.4}}
+@media (prefers-reduced-motion: reduce){.sp-o,.sp-o > *{animation:none}}
 </style>
 
 <style>body{margin:0}[hidden]{display:none!important}</style>
@@ -1754,43 +1761,53 @@ let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() 
 
 render();
 /* ================= 起動アニメーション =================
-   中央のまわりに、カラフルな丸とギザギザ・ぐるぐるの線がふわふわ浮かぶ。
-   遠くから虹の5色が飛んできて、中央でGペンの先の形（ARTOROのアイコン）の5本の帯になる。
-   アイコンが左にずれて「ARTORO」の文字が現れ、少し待ってからアプリが始まる。タップで飛ばせる */
+   ① いろいろな形のオブジェクトが、それぞれ違う速さでゆっくり上っていく。右下の「ロード中…」のバーは約3秒かけてじわじわ進み、最後の0.5秒で一気に満タンに
+   ② オブジェクトが消え、アイコンの5色が四方八方から渦を巻いて中心へ吸い寄せられる
+   ③ 中心で白いタイルの上にアイコン（Gペンの先の形の虹）ができあがる
+   ④ アイコンが左にずれながら「ARTORO」が1文字ずつ現れ、下に「タップしてはじめる」がじんわり点滅。押すとアプリが始まる */
 const NIB = 'M177 585C235 372 440 176 715 128C688 150 652 182 620 215C556 330 556 470 635 585Z';
-const BANDS = [   // 上から赤・黄・緑・青・紫（帯の下の境目は少し曲がっている）
-  ['#FF5040', 'M150 100H760V268Q480 284 150 258Z'],
-  ['#FFC145', 'M150 258Q480 284 760 268V372Q480 368 150 364Z'],
-  ['#A8D900', 'M150 364Q480 368 760 372V460Q480 452 150 436Z'],
-  ['#4A9EFF', 'M150 436Q480 452 760 460V542Q480 535 150 506Z'],
-  ['#8A72EC', 'M150 506Q480 535 760 542V600H150Z'],
+const BANDS = [['#FF5040', 'M150 100H760V268Q480 284 150 258Z'], ['#FFC145', 'M150 258Q480 284 760 268V372Q480 368 150 364Z'], ['#A8D900', 'M150 364Q480 368 760 372V460Q480 452 150 436Z'], ['#4A9EFF', 'M150 436Q480 452 760 460V542Q480 535 150 506Z'], ['#8A72EC', 'M150 506Q480 535 760 542V600H150Z']];
+const logoSVG = () => `<svg viewBox="160 110 570 490" aria-hidden="true"><defs><clipPath id="nibClip"><path d="${NIB}"/></clipPath></defs>
+  <g clip-path="url(#nibClip)">${BANDS.map(([c, d], i) => `<path class="sp-band" d="${d}" fill="${c}" style="--dl:${(i * 0.07).toFixed(2)}s"/>`).join('')}</g>
+  <g fill="none" stroke="#fff" stroke-linecap="round"><path class="sp-slit" pathLength="1" d="M714 129Q600 200 516 322" stroke-width="18"/><circle class="sp-slit" pathLength="1" cx="470" cy="398" r="70" stroke-width="17"/><path class="sp-slit" pathLength="1" d="M455 468L453 600" stroke-width="40"/></g></svg>`;
+// 上っていくオブジェクト（左位置%, 大きさvmin, かかる秒数, 中身）
+const OBJS = [
+  [72, 46, 11, '<div style="width:100%;aspect-ratio:1;border-radius:50%;background:#886DEB"></div>'],
+  [-6, 50, 14, '<div style="width:100%;aspect-ratio:1;border-radius:50%;background:#FFC23F"></div>'],
+  [-4, 30, 9, '<svg viewBox="0 0 100 100"><path d="M52 6C74 4 96 22 94 46C92 70 78 96 50 94C22 92 4 74 8 48C11 24 30 8 52 6Z" fill="#FF5A46"/></svg>'],
+  [52, 36, 8, '<svg viewBox="0 0 200 90"><path d="M8 60L40 22L70 64L102 20L134 66L166 24L192 58" fill="none" stroke="#4A9BF5" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/></svg>'],
+  [12, 28, 10, '<svg viewBox="0 0 120 120"><path d="M62 60C62 54 54 52 50 57C45 64 52 74 62 73C76 71 80 54 72 44C62 32 40 36 34 52C27 70 42 90 62 90C86 89 100 66 94 44" fill="none" stroke="#AAD900" stroke-width="11" stroke-linecap="round"/></svg>'],
+  [60, 34, 12.5, '<svg viewBox="0 0 120 120"><path d="M20 90C30 40 70 20 100 30C80 50 60 70 20 90Z" fill="#FF8A3D"/></svg>'],
+  [80, 7, 6.5, '<div style="width:100%;aspect-ratio:1;border-radius:50%;background:#AAD900"></div>'],
+  [30, 5, 7.5, '<div style="width:100%;aspect-ratio:1;border-radius:50%;background:#FF5A46"></div>'],
+  [88, 4, 5.5, '<div style="width:100%;aspect-ratio:1;border-radius:50%;background:#4A9BF5"></div>'],
+  [40, 22, 9.5, '<svg viewBox="0 0 160 60"><path d="M6 40C26 8 46 8 60 30C74 52 94 52 108 30C122 8 142 8 154 30" fill="none" stroke="#886DEB" stroke-width="10" stroke-linecap="round"/></svg>'],
+  [22, 6, 8.5, '<div style="width:100%;aspect-ratio:1;border-radius:50%;background:#FFC23F"></div>'],
 ];
-function logoSVG(anim){
-  return `<svg viewBox="160 110 570 490" aria-hidden="true"><defs><clipPath id="nibClip"><path d="${NIB}"/></clipPath></defs>
-    <g clip-path="url(#nibClip)">${BANDS.map(([c, d], i) => `<path class="${anim ? 'sp-band' : ''}" d="${d}" fill="${c}" style="--fx:${i % 2 ? 60 : -60}%;animation-delay:${(0.8 + i * 0.09).toFixed(2)}s"/>`).join('')}</g>
-    <path class="${anim ? 'sp-slit' : ''}" pathLength="1" d="M714 129Q600 200 516 322" stroke="#FBFCFC" stroke-width="18" fill="none" stroke-linecap="round"/>
-    <circle class="${anim ? 'sp-slit' : ''}" pathLength="1" cx="470" cy="398" r="70" stroke="#FBFCFC" stroke-width="17" fill="none"/>
-    <path class="${anim ? 'sp-slit' : ''}" pathLength="1" d="M455 468L453 600" stroke="#FBFCFC" stroke-width="40" fill="none"/></svg>`;
-}
 function showSplash(){
-  const el = document.createElement('div'); el.className = 'splash'; el.setAttribute('role', 'img'); el.setAttribute('aria-label', 'ARTORO');
-  const streaks = BANDS.map(([c], i) => `<span class="sp-streak" style="background:linear-gradient(90deg,${c}00,${c} 60%);--a:${[200, 145, 320, 25, 255][i]}deg;animation-delay:${(0.05 + i * 0.09).toFixed(2)}s"></span>`).join('');
-  el.innerHTML = `
-    <div class="deco sp-purple"></div><div class="deco sp-yellow"></div>
-    <div class="deco sp-coral"><svg viewBox="0 0 100 100"><path d="M52 6C74 4 96 22 94 46C92 70 78 96 50 94C22 92 4 74 8 48C11 24 30 8 52 6Z" fill="#FF5A46"/></svg></div>
-    <div class="deco sp-zig zig"><svg viewBox="0 0 200 90"><path d="M8 60L40 22L70 64L102 20L134 66L166 24L192 58"/></svg></div>
-    <div class="deco sp-swirl swirl"><svg viewBox="0 0 120 120"><path d="M62 60C62 54 54 52 50 57C45 64 52 74 62 73C76 71 80 54 72 44C62 32 40 36 34 52C27 70 42 90 62 90C86 89 100 66 94 44"/></svg></div>
-    <div class="deco sp-dot" style="background:#AAD900;right:22vmin;top:26vh;animation-delay:.35s,1s"></div>
-    <div class="deco sp-dot" style="background:#FF5A46;left:24vmin;bottom:24vh;animation-delay:.4s,1.3s;width:3.4vmin;height:3.4vmin"></div>
-    <div class="deco sp-dot" style="background:#4A9BF5;right:12vmin;top:58vh;animation-delay:.45s,1.6s;width:2.6vmin;height:2.6vmin"></div>
-    ${streaks}
-    <div class="sp-center"><div class="sp-logo">${logoSVG(true)}</div><div class="sp-word">ARTORO</div></div>
-    <div class="sp-tap">タップしてはじめる</div>`;
+  const el = document.createElement('div'); el.className = 'splash'; el.setAttribute('aria-label', 'ARTORO');
+  const objs = OBJS.map(([l, w, d], i) => `<div class="sp-o" style="left:${l}%;width:${w}vmin;--d:${d}s;--dl:-${(d * ((i * 0.37) % 1)).toFixed(2)}s">${''}<div>${OBJS[i][3]}</div></div>`).join('');
+  const sw = []; for (let k = 0; k < 15; k++){ const [c] = BANDS[k % 5]; sw.push(`<span class="sp-sw" style="background:linear-gradient(90deg,${c},${c}00);--w:${26 + (k * 7) % 18}vmin;--a:${(k * 24 + (k % 3) * 9).toFixed(0)}deg;--dl:${((k % 5) * 0.05 + Math.floor(k / 5) * 0.06).toFixed(2)}s"></span>`); }
+  el.innerHTML = `<div class="sp-objs">${objs}</div>
+    <div class="sp-load"><span class="txt">ロード中…</span><div class="bar"><i></i></div></div>
+    <div class="sp-swirl">${sw.join('')}</div>
+    <div class="sp-mid"><div class="sp-tile">${logoSVG()}</div><div class="sp-word">${[...'ARTORO'].map((ch, i) => `<span style="--i:${i}">${ch}</span>`).join('')}</div></div>
+    <button class="sp-start" type="button">タップしてはじめる</button>`;
   document.body.appendChild(el);
-  let done = false;
-  const close = () => { if (done) return; done = true; el.classList.add('out'); setTimeout(() => el.remove(), 600); };
-  el.addEventListener('click', close);
-  setTimeout(close, reduced ? 900 : 3400);
+  const bar = el.querySelector('.sp-load i'), txt = el.querySelector('.sp-load .txt');
+  // ロード：2.5秒で8割までじわじわ（途中で少し止まったりしながら）、残り0.5秒で一気に100%
+  const LOAD = reduced ? 600 : 3000, t0 = performance.now();
+  const ease = t => { const k = 2.5 / 3; if (t < k){ const u = t / k; return 0.72 * (u + 0.035 * Math.sin(u * 9.5)) ; } return 0.72 + 0.28 * Math.pow((t - k) / (1 - k), 0.5); };   // 前半はじわじわ（少しつっかえながら）、最後の0.5秒で一気に
+  const tick = now => { const t = Math.min(1, (now - t0) / LOAD); const v = reduced ? t : ease(t); bar.style.width = (Math.max(0, Math.min(1, v)) * 100).toFixed(1) + '%';
+    txt.textContent = t < 1 ? `ロード中… ${Math.round(Math.max(0, Math.min(1, v)) * 100)}%` : '完了！';
+    if (t < 1) requestAnimationFrame(tick); else next(); };
+  requestAnimationFrame(tick);
+  let started = false;
+  const next = () => { setTimeout(() => el.classList.add('p2'), 250);                       // ② 渦
+    setTimeout(() => el.classList.add('p3'), reduced ? 300 : 1450);                          // ③ アイコン
+    setTimeout(() => el.classList.add('p4'), reduced ? 500 : 2400);                          // ④ 文字
+    setTimeout(() => el.classList.add('p5'), reduced ? 700 : 3600); };                       // タップしてはじめる
+  el.querySelector('.sp-start').addEventListener('click', e => { e.stopPropagation(); if (started) return; started = true; el.classList.add('out'); setTimeout(() => el.remove(), 600); });
 }
 showSplash();
 </script>
