@@ -1769,33 +1769,34 @@ const OBJS = [   // いただいた画像のオブジェクト（赤だけは、
 ];
 // 5色の流れを、四方八方から曲線を描いて中心へ吸い寄せる。太い線が中心に近づくほど細く小さくなり、最後は中心の光の玉に吸い込まれる
 function gather(cv){
-  // 絵コンテ②：5色が渦巻きの扇（かざぐるま）になって画面いっぱいに広がり、数秒そのまま。
+  // 絵コンテ②：画面の端から、すき間をあけた5色の帯が渦を描いて伸びてきて、かざぐるまの形になる。
   // そのあと、すべての帯の外側の端が回りながら中心へ縮んでいき、中心で小さな渦になってアイコンに変わる
   if (!cv) return;
   const dpr = Math.min(2, devicePixelRatio || 1), W = cv.clientWidth, H = cv.clientHeight; cv.width = W * dpr; cv.height = H * dpr;
   const g = cv.getContext('2d'); g.scale(dpr, dpr);
   const cx = W / 2, cy = H / 2, RMAX = Math.hypot(W, H) * 0.56;
   const cols = ['#EC5D47', '#F6C45A', '#B4D844', '#629EF8', '#846EE3'];   // 時計回りに 赤・黄・緑・青・紫（上から右回り）
-  const GROW = 450, HOLD = 1500, SHRINK = 1000, start = performance.now();
+  const ENTER = 900, SHRINK = 1000, start = performance.now();
   const easeIn = x => x * x * x, easeOut = x => 1 - Math.pow(1 - x, 3);
-  const draw = (R, rot, twist) => {
+  // rin: 帯の内側の半径（端から来る間は外にある）, frac: 扇の幅（1未満だと色と色の間にすき間）
+  const draw = (R, rot, twist, rin = 0, frac = 1) => {
     g.clearRect(0, 0, W, H); if (R <= 0.5) return;
-    const N = 40, seg = Math.PI * 2 / 5;
+    const N = 40, seg = Math.PI * 2 / 5, w = seg * frac;
     for (let i = 0; i < 5; i++){
-      const a1 = -Math.PI / 2 - seg / 2 + i * seg + rot, a2 = a1 + seg, th = r => twist * Math.pow(r / R, 0.85);   // 外へ行くほど曲がる
-      g.beginPath(); g.moveTo(cx, cy);
-      for (let k = 1; k <= N; k++){ const r = R * k / N, a = a1 + th(r); g.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); }
-      for (let k = 0; k <= 12; k++){ const a = a1 + twist + seg * k / 12; g.lineTo(cx + Math.cos(a) * R, cy + Math.sin(a) * R); }
-      for (let k = N; k >= 0; k--){ const r = R * k / N, a = a2 + th(r); g.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); }
+      const mid = -Math.PI / 2 + i * seg + rot, a1 = mid - w / 2, a2 = mid + w / 2, th = r => twist * Math.pow(r / R, 0.85);
+      g.beginPath();
+      for (let k = 0; k <= N; k++){ const r = rin + (R - rin) * k / N, a = a1 + th(r); const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r; k ? g.lineTo(x, y) : g.moveTo(x, y); }
+      for (let k = 0; k <= 12; k++){ const a = a1 + twist + w * k / 12; g.lineTo(cx + Math.cos(a) * R, cy + Math.sin(a) * R); }
+      for (let k = N; k >= 0; k--){ const r = rin + (R - rin) * k / N, a = a2 + th(r); g.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); }
+      if (rin > 0) for (let k = 12; k >= 0; k--){ const a = a1 + th(rin) + w * k / 12; g.lineTo(cx + Math.cos(a) * rin, cy + Math.sin(a) * rin); }
       g.closePath(); g.fillStyle = cols[i]; g.fill();
     }
   };
   const frame = now => {
     const t = now - start;
-    if (t < GROW){ const e = easeOut(t / GROW); draw(RMAX * e, -1.2 * (1 - e), 1.1); }                            // 中心から広がって画面を埋める
-    else if (t < GROW + HOLD){ draw(RMAX, 0.08 * (t - GROW) / HOLD, 1.1); }                                        // 数秒そのまま（ほんの少しだけ回る）
-    else if (t < GROW + HOLD + SHRINK){ const e = easeIn((t - GROW - HOLD) / SHRINK);                               // 端が回りながら中心へ縮む
-      draw(Math.max(0, RMAX * (1 - e) * (1 - e * 0.04) + 22 * e * (1 - e)), 0.08 + e * 4.2, 1.1 + e * 2.4); }
+    if (t < ENTER){ const e = easeOut(t / ENTER); draw(RMAX, -0.9 * (1 - e), 1.1, RMAX * (1 - e), 0.55 + 0.45 * Math.pow(e, 2)); }   // 画面の端から、すき間をあけた5本の帯が中心へ伸びてきて、今の形になる
+    else if (t < ENTER + SHRINK){ const e = easeIn((t - ENTER) / SHRINK);                                                       // そのまま回りながら中心へ縮む
+      draw(Math.max(0, RMAX * (1 - e) * (1 - e * 0.04) + 22 * e * (1 - e)), e * 4.2, 1.1 + e * 2.4); }
     else { cv.remove(); return; }
     requestAnimationFrame(frame);
   };
@@ -1821,9 +1822,9 @@ function showSplash(){
   requestAnimationFrame(tick);
   let started = false;
   const next = () => { setTimeout(() => { el.classList.add('p2'); gather(el.querySelector('.sp-gather')); }, 250);   // ② 集まる
-    setTimeout(() => el.classList.add('p3'), reduced ? 900 : 3150);                          // ③ アイコン
-    setTimeout(() => el.classList.add('p4'), reduced ? 1100 : 4100);                          // ④ 文字
-    setTimeout(() => el.classList.add('p5'), reduced ? 1300 : 5300); };                       // タップしてはじめる
+    setTimeout(() => el.classList.add('p3'), reduced ? 900 : 2200);                          // ③ アイコン
+    setTimeout(() => el.classList.add('p4'), reduced ? 1100 : 3150);                          // ④ 文字
+    setTimeout(() => el.classList.add('p5'), reduced ? 1300 : 4350); };                       // タップしてはじめる
   el.querySelector('.sp-start').addEventListener('click', e => { e.stopPropagation(); if (started) return; started = true; el.classList.add('out'); setTimeout(() => el.remove(), 600); });
 }
 showSplash();
