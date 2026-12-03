@@ -1622,7 +1622,7 @@ function pageSettings(P){
   if (p === 'location') return shell('位置情報の記録', `<div class="sgroup"><h3>すれ違った場所をどこまで記録するか</h3>${[['precise','詳細な場所','施設名と座標を記録します'],['city','エリアまで','施設名と市区町村を記録します'],['off','記録しない','場所を残さず、作品だけを受け取ります']].map(([k,l,sub]) => `<button class="radio" role="radio" aria-checked="${s.location === k}" data-loc="${k}"><span class="lbl">${l}<small>${sub}</small></span><span class="o"></span></button>`).join('')}</div><p class="help">相手にあなたの位置情報は届きません。記録はあなたのコレクションの中だけに残ります。</p>`);
   if (p === 'sound') return shell('サウンド', `${trow(s.bgm !== false, 'tBgm', 'BGM', '画面ごとにちがう音楽が流れます')}${trow(s.se !== false, 'tSe', '効果音', 'タップ・決定・キャンセル・作品へのズームインなどの音')}${trow(s.vibe !== false, 'tVibe', '振動', 'ガチャの虹が飛ぶときに本体が震えます（iPhoneはiOS 18以降）')}
       <div class="sgroup"><h3>音量</h3><label class="sr" for="vol">音量</label><input type="range" id="vol" class="range" min="0" max="100" value="${Math.round((s.vol ?? .7) * 100)}"></div>
-      <div class="sgroup"><h3>ホームのBGM</h3>${HOME_BGMS.map(([k, l, sub]) => `<button class="radio" role="radio" aria-checked="${(s.homeBgm || 'jazz') === k}" data-homebgm="${k}"><span class="lbl">${l}<small>${sub}</small></span><span class="o"></span></button>`).join('')}</div>
+      <div class="sgroup"><h3>ホームのBGM</h3>${HOME_BGMS.map(([k, l, sub]) => `<button class="radio" role="radio" aria-checked="${(s.homeBgm || 'classic') === k}" data-homebgm="${k}"><span class="lbl">${l}<small>${sub}</small></span><span class="o"></span></button>`).join('')}</div>
       <div class="sgroup"><h3>BGMを試聴</h3>${[['settings','設定'],['home','ホーム'],['gacha','ガチャ'],['museum','マイ美術館・他人の作品']].map(([k, l]) => `<button class="radio" role="radio" aria-checked="${(UI.bgmPreview || 'settings') === k}" data-bgmprev="${k}"><span class="lbl">${l}</span><span class="o"></span></button>`).join('')}</div>
       <p class="help">ブラウザの決まりで、最初に画面をタップしたときから音が鳴ります。スマホのマナーモードでは鳴らないことがあります。</p>`);
   if (p === 'notify') return shell('お知らせ', `${trow(s.notifyPass,'tNotifyPass','すれ違い','誰かとすれ違って作品が届いたとき')}${trow(s.notifyGacha,'tNotifyGacha','ガチャ','ガチャで作品が届いたとき')}`);
@@ -1662,9 +1662,9 @@ function render(){
   renderPage();
 }
 // 画面ごとのBGM：ホーム／ガチャ／マイ美術館・他人の作品（美術館・作品の画面も）／設定
-// ホームの曲は設定で3曲から選べる（はじめは最新のジャズ）
-const HOME_BGMS = [['jazz', 'ジャズ（最新）', 'お店で流れるような軽快なジャズ'], ['pop', 'シティポップ', '明るく弾むエレピのバンド'], ['classic', 'オルゴール風（最初期）', 'ピアノのアルペジオとベルのやさしい曲']];
-function bgmName(){ const n = bgmName0(); return n === 'home' ? ({ pop: 'home_pop', classic: 'home_classic' }[S.settings.homeBgm] || 'home') : n; }
+// ホームの曲は設定で3曲から選べる（はじめは最初期のオルゴール風）
+const HOME_BGMS = [['classic', 'オルゴール風（最初期）', 'ピアノのアルペジオとベルのやさしい曲'], ['jazz', 'ジャズ（最新）', 'お店で流れるような軽快なジャズ'], ['pop', 'シティポップ', '明るく弾むエレピのバンド']];
+function bgmName(){ const n = bgmName0(); return n === 'home' ? ({ jazz: 'home', pop: 'home_pop' }[S.settings.homeBgm] || 'home_classic') : n; }
 function bgmName0(){
   if (UI.splash) return UI.splash;   // 起動画面のあいだは起動用の曲
   const P = topPage();
