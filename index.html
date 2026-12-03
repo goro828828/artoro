@@ -1773,18 +1773,19 @@ function gather(cv){
   const dpr = Math.min(2, devicePixelRatio || 1), W = cv.clientWidth, H = cv.clientHeight; cv.width = W * dpr; cv.height = H * dpr;
   const g = cv.getContext('2d'); g.scale(dpr, dpr); g.lineCap = 'round';
   const cx = W / 2, cy = H / 2, R0 = Math.hypot(W, H) * 0.62, cols = BANDS.map(b => b[0]);
-  const P = []; for (let i = 0; i < 46; i++){ P.push({ a0: Math.random() * Math.PI * 2, r0: R0 * (0.75 + Math.random() * 0.4), w: (0.9 + Math.random() * 1.2) * (Math.random() < .5 ? 1 : -1), c: cols[i % 5],
-    lw: 16 + Math.random() * 18, t0: Math.random() * 0.62, dur: 0.75 + Math.random() * 0.35, prev: null }); }
+  // 5色が1本ずつ、5本の太い線になって、画面の外から渦を描きながら中心へ（間隔は72度ずつ）
+  const P = cols.map((c, i) => ({ a0: -Math.PI / 2 + i * Math.PI * 2 / 5, r0: R0, w: 2.4, c, lw: Math.min(W, H) * 0.11, t0: i * 0.035, dur: 1.0, prev: null }));
   const T = 1650, start = performance.now();
   const pos = (p, e) => { const k = Math.pow(1 - e, 1.6), r = p.r0 * k, a = p.a0 + p.w * (1 - k); return [cx + Math.cos(a) * r, cy + Math.sin(a) * r, k]; };
   const frame = now => {
     const t = (now - start) / T; if (t > 1.35){ cv.remove(); return; }
-    g.globalCompositeOperation = 'destination-out'; g.fillStyle = 'rgba(0,0,0,.2)'; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over';   // 尾を少しずつ消す
+    g.globalCompositeOperation = 'destination-out'; g.fillStyle = 'rgba(0,0,0,.07)'; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over';   // 尾を少しずつ消す
     let absorbed = 0;
     for (const p of P){
       const e = (t - p.t0) / p.dur; if (e <= 0) continue; if (e >= 1){ absorbed++; continue; }
       const ee = 1 - Math.pow(1 - e, 2.2), [x, y, k] = pos(p, ee);
-      if (p.prev){ g.strokeStyle = p.c; g.lineWidth = Math.max(1.5, p.lw * Math.pow(k, 0.9)); g.beginPath(); g.moveTo(p.prev[0], p.prev[1]); g.lineTo(x, y); g.stroke(); }
+      if (p.prev){ g.strokeStyle = p.c; g.lineWidth = Math.max(2, p.lw * Math.pow(k, 0.8));   // 中心に近づくほど細く
+        const n = 6; for (let j = 1; j <= n; j++){ const f0 = (j - 1) / n, f1 = j / n; g.beginPath(); g.moveTo(p.prev[0] + (x - p.prev[0]) * f0, p.prev[1] + (y - p.prev[1]) * f0); g.lineTo(p.prev[0] + (x - p.prev[0]) * f1, p.prev[1] + (y - p.prev[1]) * f1); g.stroke(); } }
       p.prev = [x, y];
     }
     // 中心の光の玉：吸い込んだ分だけ大きく明るく
