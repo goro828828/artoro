@@ -407,7 +407,12 @@ body.wo .home .hsub .mode{z-index:96}
 .splash.out{opacity:0;visibility:hidden}
 .sp-objs{position:absolute;inset:0;transition:opacity .5s ease,transform .7s cubic-bezier(.5,0,.8,.4)}
 .splash.p2 .sp-objs{opacity:0;transform:translateY(-30vh)}
-.sp-o{position:absolute;animation:spRise 3.4s linear forwards}
+.sp-o{position:absolute;animation:spRise 3.4s linear forwards paused}
+.splash.go .sp-o{animation-play-state:running}
+.sp-gate{position:absolute;inset:0;z-index:4;display:grid;place-items:end center;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 9vh);background:rgba(251,252,252,.35);color:#FF5A46;font-size:17px;font-weight:700;letter-spacing:.16em;cursor:pointer;animation:spBlink 1.8s ease-in-out infinite;transition:opacity .35s}
+.sp-gate span{padding:12px 26px;border-radius:24px;background:rgba(251,252,252,.92)}
+.splash.go .sp-gate{opacity:0;pointer-events:none;animation:none}
+.splash:not(.go) .sp-load{opacity:0}
 .sp-tint{display:block;width:100%;-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat}
 .sp-o img,.sp-o svg{display:block;width:100%;height:auto;-webkit-user-drag:none;user-select:none;overflow:visible}
 @keyframes spRise{from{transform:translateY(4vh)}to{transform:translateY(var(--up))}}
@@ -532,7 +537,9 @@ const Sound = (() => {
   function applyVol(){ if (!ctx) return; const st = S.settings; master.gain.value = st.vol ?? .7;
     bgmBus.gain.setTargetAtTime(st.bgm === false ? 0 : .55, ctx.currentTime, .08); seBus.gain.value = st.se === false ? 0 : 1; }
   // ブラウザの決まりで、最初のタップから音を出す
-  function unlock(){ init(); if (!ctx) return; if (ctx.state === 'suspended') ctx.resume(); if (!unlocked){ unlocked = true; if (want){ const w = want; cur = null; bgm(w); } } }
+  function unlock(){ init(); if (!ctx) return; if (ctx.state === 'suspended') ctx.resume();
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}   // iPhoneのマナーモードでも鳴るように
+    if (!unlock.el){ try { const a = unlock.el = new Audio('data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA='); a.loop = true; a.setAttribute('playsinline', ''); a.play().catch(() => {}); } catch {} } if (!unlocked){ unlocked = true; if (want){ const w = want; cur = null; bgm(w); } } }
   // ---- 楽器 ----
   function tone(dest, { f, t, dur, type = 'sine', vol = .1, a = .005, dec = null, glide = null, detune = 0, filter = null }){
     const o = ctx.createOscillator(), g = ctx.createGain(), end = t + (dec || dur);
@@ -1831,22 +1838,25 @@ function gather(cv){
 }
 function showSplash(){
   const el = document.createElement('div'); el.className = 'splash'; el.setAttribute('aria-label', 'ARTORO');
-  UI.splash = 'loading'; Sound.unlock(); Sound.bgm('loading');   // ブラウザが許せばすぐ鳴る。だめな時は最初に画面に触れた瞬間から鳴る
+  UI.splash = 'loading';   // ブラウザが許せばすぐ鳴る。だめな時は最初に画面に触れた瞬間から鳴る
   const objs = OBJS.map(([html, pos, d]) => `<div class="sp-o" style="${pos};--up:${d}vh">${html}</div>`).join('');
   el.innerHTML = `<div class="sp-objs">${objs}</div>
     <div class="sp-load"><span class="txt">ロード中…</span><div class="bar"><i></i></div></div>
     <canvas class="sp-gather"></canvas>
     <div class="sp-mid"><div class="sp-tile">${[1, 2, 3, 4, 5].map(k => `<img class="sp-band" src="img/splash/band${k}.png" alt="" style="--dl:${((k - 1) * 0.08).toFixed(2)}s;--fx:${k % 2 ? -40 : 40}%">`).join('')}</div><div class="sp-word">${[...'ARTORO'].map((ch, i) => `<span style="--i:${i}">${ch}</span>`).join('')}</div></div>
-    <button class="sp-start" type="button">タップしてはじめる</button>`;
+    <button class="sp-start" type="button">タップしてはじめる</button>
+    <button class="sp-gate" type="button"><span>タップしてスタート</span></button>`;
   document.body.appendChild(el);
   const bar = el.querySelector('.sp-load i'), txt = el.querySelector('.sp-load .txt');
   // ロード：2.5秒で8割までじわじわ（途中で少し止まったりしながら）、残り0.5秒で一気に100%
-  const LOAD = reduced ? 600 : 3000, t0 = performance.now();
+  const LOAD = reduced ? 600 : 3000; let t0 = 0;
   const ease = t => { const k = 2.5 / 3; if (t < k){ const u = t / k; return 0.72 * (u + 0.035 * Math.sin(u * 9.5)) ; } return 0.72 + 0.28 * Math.pow((t - k) / (1 - k), 0.5); };   // 前半はじわじわ（少しつっかえながら）、最後の0.5秒で一気に
   const tick = now => { const t = Math.min(1, (now - t0) / LOAD); const v = reduced ? t : ease(t); bar.style.width = (Math.max(0, Math.min(1, v)) * 100).toFixed(1) + '%';
     txt.textContent = t < 1 ? `ロード中… ${Math.round(Math.max(0, Math.min(1, v)) * 100)}%` : '完了！';
     if (t < 1) requestAnimationFrame(tick); else next(); };
-  requestAnimationFrame(tick);
+  // 音を鳴らすには一度タップが必要なので、最初に「タップしてスタート」。タップでBGMが始まり、ロードが動き出す
+  el.querySelector('.sp-gate').addEventListener('click', e => { e.stopPropagation(); if (el.classList.contains('go')) return;
+    Sound.unlock(); Sound.bgm('loading'); el.classList.add('go'); t0 = performance.now(); requestAnimationFrame(tick); });
   let started = false;
   const next = () => { setTimeout(() => { el.classList.add('p2'); gather(el.querySelector('.sp-gather')); UI.splash = 'title'; Sound.bgm('title'); Sound.se('whoosh'); }, 250);   // ② 集まる
     setTimeout(() => { el.classList.add('p3'); Sound.se('sparkle'); }, reduced ? 900 : 2200);                          // ③ アイコン
