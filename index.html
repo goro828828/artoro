@@ -402,19 +402,9 @@ body.wo .home .hsub .mode{z-index:96}
 
 .toast{position:fixed;left:50%;bottom:calc(var(--nav-h) + env(safe-area-inset-bottom,0px) + 22px);transform:translateX(-50%);z-index:99;background:rgba(18,18,18,.92);color:#fff;padding:9px 16px;border-radius:14px;font-size:12.5px;width:max-content;max-width:min(420px,calc(100% - 32px));animation:pop .2s;text-align:center}
 @media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition:none!important}}
-/* ---------- 起動アニメーション（絵コンテ：①浮かぶオブジェクト＋ロード ②5色が渦を巻いて中心へ ③アイコン ④文字が1字ずつ＋タップしてはじめる） ---------- */
+/* ---------- 起動アニメーション（ロード画面はなし。②5色が渦を巻いて中心へ ③アイコン ④文字が1字ずつ＋タップしてはじめる） ---------- */
 .splash{position:fixed;inset:0;z-index:200;background:#FBFCFC;overflow:hidden;transition:opacity .5s ease,visibility .5s}
 .splash.out{opacity:0;visibility:hidden}
-.sp-objs{position:absolute;inset:0;transition:opacity .5s ease}
-.splash.p2 .sp-objs{opacity:0}
-.sp-o{position:absolute}
-.sp-tint{display:block;width:100%;-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat}
-.sp-o img,.sp-o svg{display:block;width:100%;height:auto;-webkit-user-drag:none;user-select:none;overflow:visible}
-.sp-o svg{display:block;overflow:visible}
-.sp-load{position:absolute;z-index:3;padding:10px 14px 12px;border-radius:16px;background:rgba(251,252,252,.88);box-shadow:0 4px 16px rgba(0,0,0,.06);right:max(20px,6vw);bottom:calc(env(safe-area-inset-bottom,0px) + 36px);width:min(42vw,200px);text-align:right;font-size:12px;font-weight:700;color:#888;letter-spacing:.08em;transition:opacity .4s}
-.sp-load .bar{margin-top:8px;height:6px;border-radius:3px;background:#E8E8EC;overflow:hidden}
-.sp-load .bar i{display:block;height:100%;width:0;border-radius:3px;background:linear-gradient(90deg,#FF5040,#FFC145,#A8D900,#4A9EFF,#8A72EC)}
-.splash.p2 .sp-load{opacity:0}
 /* ② 5色の太い流れが、四方八方から曲がりながら中心へ集まる（元気玉が集まるように）。中心に近づくほど細く小さくなり、光の玉になる */
 .sp-gather{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .sp-tile{transition:filter .4s}
@@ -435,7 +425,6 @@ body.wo .home .hsub .mode{z-index:96}
 .splash.p5 .sp-start{pointer-events:auto;animation:spStartIn .5s ease forwards,spBlink 1.8s .5s ease-in-out infinite}
 @keyframes spStartIn{from{opacity:0;transform:translate(-50%,10px)}to{opacity:1;transform:translateX(-50%)}}
 @keyframes spBlink{0%,100%{opacity:1}50%{opacity:.4}}
-@media (prefers-reduced-motion: reduce){.sp-o,.sp-o > *{animation:none}}
 </style>
 
 <style>body{margin:0}[hidden]{display:none!important}</style>
@@ -1775,17 +1764,6 @@ render();
    ③ 中心で白いタイルの上にアイコン（Gペンの先の形の虹）ができあがる
    ④ アイコンが左にずれながら「ARTORO」が1文字ずつ現れ、下に「タップしてはじめる」がじんわり点滅。押すとアプリが始まる */
 const BANDS = [['#EC5D47'], ['#F6C45A'], ['#B4D844'], ['#629EF8'], ['#846EE3']];   // アイコンの5色
-// 上っていくオブジェクト（左位置%, 大きさvmin, かかる秒数, 中身）
-// 画像の形だけを使って、好きな色で塗る（形の切り抜きに色を流し込む）
-const tint = (name, ar, color, tf = '') => `<span class="sp-tint" style="--m:url(img/splash/${name}.png);aspect-ratio:${ar};background:${color};${tf ? `transform:${tf}` : ''}"></span>`;
-const ring = color => `<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="38" fill="none" stroke="${color}" stroke-width="16"/></svg>`;
-const OBJS = [   // いただいた画像のオブジェクト（赤だけは、なめらかな曲線を残した自然な形に描き直し）。ロード中は動かさず、その場に置く
-  ['<svg viewBox="0 0 300 520" aria-hidden="true"><path d="M-40 20C40 -10 140 10 190 80C232 140 196 210 204 270C212 334 280 372 262 438C244 500 160 528 70 516C10 508 -40 490 -60 460Z" fill="#EC6650"/></svg>', 'left:-14vw;top:16vh;width:58vw', -12],
-  ['<img src="img/splash/yellow.png" alt="">', 'left:6vw;top:50vh;width:50vw', -16],
-  ['<img src="img/splash/purple.png" alt="">', 'right:0;top:4vh;width:40vw', -20],
-  ['<img src="img/splash/zig.png" alt="">', 'left:16vw;top:9vh;width:50vw', -26],
-  ['<img src="img/splash/swirl.png" alt="">', 'right:2vw;top:56vh;width:44vw', -32],
-];
 // 5色の流れを、四方八方から曲線を描いて中心へ吸い寄せる。太い線が中心に近づくほど細く小さくなり、最後は中心の光の玉に吸い込まれる
 function gather(cv){
   // 絵コンテ②：画面の端から、すき間をあけた5色の帯が渦を描いて伸びてきて、かざぐるまの形になる。
@@ -1825,26 +1803,16 @@ function gather(cv){
 }
 function showSplash(){
   const el = document.createElement('div'); el.className = 'splash'; el.setAttribute('aria-label', 'ARTORO');
-  const objs = OBJS.map(([html, pos, d]) => `<div class="sp-o" style="${pos}">${html}</div>`).join('');
-  el.innerHTML = `<div class="sp-objs">${objs}</div>
-    <div class="sp-load"><span class="txt">ロード中…</span><div class="bar"><i></i></div></div>
-    <canvas class="sp-gather"></canvas>
+  el.innerHTML = `<canvas class="sp-gather"></canvas>
     <div class="sp-mid"><div class="sp-tile">${[1, 2, 3, 4, 5].map(k => `<img class="sp-band" src="img/splash/band${k}.png" alt="" style="--dl:${((k - 1) * 0.08).toFixed(2)}s;--fx:${k % 2 ? -40 : 40}%">`).join('')}</div><div class="sp-word">${[...'ARTORO'].map((ch, i) => `<span style="--i:${i}">${ch}</span>`).join('')}</div></div>
     <button class="sp-start" type="button">タップしてはじめる</button>`;
   document.body.appendChild(el);
-  const bar = el.querySelector('.sp-load i'), txt = el.querySelector('.sp-load .txt');
-  // ロード：2.5秒で8割までじわじわ（途中で少し止まったりしながら）、残り0.5秒で一気に100%
-  const LOAD = reduced ? 600 : 3000, t0 = performance.now();
-  const ease = t => { const k = 2.5 / 3; if (t < k){ const u = t / k; return 0.72 * (u + 0.035 * Math.sin(u * 9.5)) ; } return 0.72 + 0.28 * Math.pow((t - k) / (1 - k), 0.5); };   // 前半はじわじわ（少しつっかえながら）、最後の0.5秒で一気に
-  const tick = now => { const t = Math.min(1, (now - t0) / LOAD); const v = reduced ? t : ease(t); bar.style.width = (Math.max(0, Math.min(1, v)) * 100).toFixed(1) + '%';
-    txt.textContent = t < 1 ? `ロード中… ${Math.round(Math.max(0, Math.min(1, v)) * 100)}%` : '完了！';
-    if (t < 1) requestAnimationFrame(tick); else next(); };
-  requestAnimationFrame(tick);
   let started = false;
   const next = () => { setTimeout(() => { el.classList.add('p2'); gather(el.querySelector('.sp-gather')); }, 250);   // ② 集まる
     setTimeout(() => { el.classList.add('p3'); }, reduced ? 900 : 2200);                          // ③ アイコン
     setTimeout(() => el.classList.add('p4'), reduced ? 1100 : 3150);                          // ④ 文字
     setTimeout(() => el.classList.add('p5'), reduced ? 1300 : 4350); };                       // タップしてはじめる
+  next();   // ロード画面はなし。開いたらすぐ5色の風車から
   el.querySelector('.sp-start').addEventListener('click', e => { e.stopPropagation(); if (started) return; started = true; el.classList.add('out'); Sound.unlock(); Sound.bgm(bgmName()); setTimeout(() => el.remove(), 600); });
 }
 showSplash();
