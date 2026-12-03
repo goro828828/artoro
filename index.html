@@ -431,7 +431,7 @@ body.wo .home .hsub .mode{z-index:96}
 .sp-word span{display:inline-block;opacity:0;transform:translateY(.4em)}
 .splash.p4 .sp-word span{animation:spLetter .35s cubic-bezier(.2,1.4,.4,1) forwards;animation-delay:calc(.12s + var(--i) * .13s)}
 @keyframes spLetter{to{opacity:1;transform:none}}
-.sp-start{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 56px);transform:translateX(-50%);height:52px;padding:0 34px;border-radius:26px;background:#FF5A46;color:#fff;font-size:15px;font-weight:700;letter-spacing:.12em;box-shadow:0 8px 20px rgba(255,90,70,.35);opacity:0;pointer-events:none;white-space:nowrap}
+.sp-start{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 56px);transform:translateX(-50%);height:52px;padding:0 34px;border-radius:0;background:none;color:#FF5A46;font-size:16px;font-weight:700;letter-spacing:.16em;box-shadow:none;opacity:0;pointer-events:none;white-space:nowrap}
 .splash.p5 .sp-start{pointer-events:auto;animation:spStartIn .5s ease forwards,spBlink 1.8s .5s ease-in-out infinite}
 @keyframes spStartIn{from{opacity:0;transform:translate(-50%,10px)}to{opacity:1;transform:translateX(-50%)}}
 @keyframes spBlink{0%,100%{opacity:1}50%{opacity:.4}}
@@ -581,6 +581,19 @@ const Sound = (() => {
       if (i === 0){ pad(d, ch, t, sd * 16, .013); tone(d, { f: mtof(ch[0] - 12), t, dur: sd * 14, vol: .08, a: .02, dec: sd * 14 }); }
       if (i % 2 === 0) bell(d, ch[[0,2,1,2,0,2,1,2][i / 2]] + 12, t, sd * 4, .033);
       if (b < 4) at(MUSEUM_MEL[bar], i, (m, l) => bell(d, m, t, sd * l * 1.3, .05)); } },
+    // 起動のロード中：ふわっと浮かぶ、夢のようなパッドとキラキラしたベル（ヘ長調・92）
+    loading: { bpm: 92, bars: 4, play(s, t, sd, d){ const bar = Math.floor(s / 16) % 4, i = s % 16, ch = [[65,69,72,76],[62,65,69,72],[58,62,65,69],[60,64,67,70]][bar];
+      if (i === 0){ pad(d, ch.slice(0, 3), t, sd * 16, .016); tone(d, { f: mtof(ch[0] - 24), t, dur: sd * 16, vol: .08, a: .3, dec: sd * 16 }); }
+      if (i % 2 === 0) bell(d, ch[[0,1,2,3,2,1,2,3][i / 2]] + 12, t, sd * 3, .028);
+      if (i === 6 || i === 14) bell(d, ch[3] + 24, t, sd * 4, .016); } },
+    // 起動の後半（アイコン〜タップしてはじめる）：明るく広がるテーマ（ハ長調・104）
+    title: { bpm: 104, bars: 4, play(s, t, sd, d){ const bar = Math.floor(s / 16) % 4, i = s % 16, ch = [[60,64,67],[65,69,72],[57,60,64],[67,71,74]][bar];
+      if (i === 0){ pad(d, ch, t, sd * 16, .018); tone(d, { f: mtof(ch[0] - 24), t, dur: sd * 8, type: 'triangle', vol: .1, a: .01, dec: sd * 8 }); }
+      if (i === 8) tone(d, { f: mtof(ch[0] - 12), t, dur: sd * 8, type: 'triangle', vol: .08, a: .01, dec: sd * 8 });
+      if (i === 0 || i === 8) kick(d, t, .16);
+      if (i === 4 || i === 12) noise(d, { t, dur: .08, vol: .03, type: 'bandpass', f: 3000 });
+      if (i % 2 === 0) pluck(d, ch[[0,1,2,1][(i / 2) % 4]] + 12 + (i >= 8 ? 12 : 0), t, sd * 2.5, .04);
+      at([[[0,79,4],[4,76,2],[6,79,2],[8,84,8]], [[0,81,4],[4,77,2],[6,81,2],[8,84,8]], [[0,76,4],[4,72,2],[6,76,2],[8,79,8]], [[0,79,4],[4,83,4],[8,86,8]]][bar], i, (m, l) => bell(d, m, t, sd * l * 1.1, .045)); } },
     // 設定：落ち着いたローファイ（88・少しハネる）
     settings: { bpm: 88, bars: 4, play(s, t, sd, d){ const bar = Math.floor(s / 16) % 4, i = s % 16, ch = [[53,57,60,64],[52,55,59,62],[50,53,57,60],[48,52,55,59]][bar];
       t += i % 2 === 1 ? sd * .18 : 0;
@@ -1472,6 +1485,7 @@ function render(){
 }
 // 画面ごとのBGM：ホーム／ガチャ／マイ美術館・他人の作品（美術館・作品の画面も）／設定
 function bgmName(){
+  if (UI.splash) return UI.splash;   // 起動画面のあいだは起動用の曲
   const P = topPage();
   if (P){ if (P.type === 'settings' && P.page === 'sound' && UI.bgmPreview) return UI.bgmPreview;
     if (P.type === 'settings' && P.page !== 'notifs') return 'settings';
@@ -1766,6 +1780,12 @@ const OBJS = [   // いただいた画像のオブジェクト（赤だけは、
   ['<img src="img/splash/purple.png" alt="">', 'right:0;top:4vh;width:40vw', -20],
   ['<img src="img/splash/zig.png" alt="">', 'left:16vw;top:9vh;width:50vw', -26],
   ['<img src="img/splash/swirl.png" alt="">', 'right:2vw;top:56vh;width:44vw', -32],
+  // 後半に下があかないよう、画面の下から上ってくるオブジェクト
+  ['<img src="img/splash/purple.png" alt="" style="transform:scale(.62)">', 'left:-6vw;top:96vh;width:38vw', -48],
+  ['<img src="img/splash/zig.png" alt="" style="transform:rotate(-24deg) scaleX(-1)">', 'right:4vw;top:104vh;width:46vw', -58],
+  ['<svg viewBox="0 0 300 520" aria-hidden="true" style="transform:rotate(160deg)"><path d="M-40 20C40 -10 140 10 190 80C232 140 196 210 204 270C212 334 280 372 262 438C244 500 160 528 70 516C10 508 -40 490 -60 460Z" fill="#EC6650"/></svg>', 'right:-10vw;top:78vh;width:40vw', -40],
+  ['<img src="img/splash/yellow.png" alt="" style="transform:scale(.45)">', 'left:34vw;top:112vh;width:34vw', -62],
+  ['<img src="img/splash/swirl.png" alt="" style="transform:rotate(30deg) scale(.8)">', 'left:4vw;top:124vh;width:40vw', -70],
 ];
 // 5色の流れを、四方八方から曲線を描いて中心へ吸い寄せる。太い線が中心に近づくほど細く小さくなり、最後は中心の光の玉に吸い込まれる
 function gather(cv){
@@ -1806,6 +1826,7 @@ function gather(cv){
 }
 function showSplash(){
   const el = document.createElement('div'); el.className = 'splash'; el.setAttribute('aria-label', 'ARTORO');
+  UI.splash = 'loading'; Sound.unlock(); Sound.bgm('loading');   // ブラウザが許せばすぐ鳴る。だめな時は最初に画面に触れた瞬間から鳴る
   const objs = OBJS.map(([html, pos, d]) => `<div class="sp-o" style="${pos};--up:${d}vh">${html}</div>`).join('');
   el.innerHTML = `<div class="sp-objs">${objs}</div>
     <div class="sp-load"><span class="txt">ロード中…</span><div class="bar"><i></i></div></div>
@@ -1822,11 +1843,11 @@ function showSplash(){
     if (t < 1) requestAnimationFrame(tick); else next(); };
   requestAnimationFrame(tick);
   let started = false;
-  const next = () => { setTimeout(() => { el.classList.add('p2'); gather(el.querySelector('.sp-gather')); }, 250);   // ② 集まる
-    setTimeout(() => el.classList.add('p3'), reduced ? 900 : 2200);                          // ③ アイコン
+  const next = () => { setTimeout(() => { el.classList.add('p2'); gather(el.querySelector('.sp-gather')); UI.splash = 'title'; Sound.bgm('title'); Sound.se('whoosh'); }, 250);   // ② 集まる
+    setTimeout(() => { el.classList.add('p3'); Sound.se('sparkle'); }, reduced ? 900 : 2200);                          // ③ アイコン
     setTimeout(() => el.classList.add('p4'), reduced ? 1100 : 3150);                          // ④ 文字
     setTimeout(() => el.classList.add('p5'), reduced ? 1300 : 4350); };                       // タップしてはじめる
-  el.querySelector('.sp-start').addEventListener('click', e => { e.stopPropagation(); if (started) return; started = true; el.classList.add('out'); setTimeout(() => el.remove(), 600); });
+  el.querySelector('.sp-start').addEventListener('click', e => { e.stopPropagation(); if (started) return; started = true; el.classList.add('out'); UI.splash = null; Sound.bgm(bgmName()); setTimeout(() => el.remove(), 600); });
 }
 showSplash();
 </script>
