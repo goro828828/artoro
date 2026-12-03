@@ -405,12 +405,11 @@ body.wo .home .hsub .mode{z-index:96}
 /* ---------- 起動アニメーション（絵コンテ：①浮かぶオブジェクト＋ロード ②5色が渦を巻いて中心へ ③アイコン ④文字が1字ずつ＋タップしてはじめる） ---------- */
 .splash{position:fixed;inset:0;z-index:200;background:#FBFCFC;overflow:hidden;transition:opacity .5s ease,visibility .5s}
 .splash.out{opacity:0;visibility:hidden}
-.sp-objs{position:absolute;inset:0;transition:opacity .5s ease,transform .7s cubic-bezier(.5,0,.8,.4)}
-.splash.p2 .sp-objs{opacity:0;transform:translateY(-30vh)}
-.sp-o{position:absolute;animation:spRise 3.4s linear forwards}
+.sp-objs{position:absolute;inset:0;transition:opacity .5s ease}
+.splash.p2 .sp-objs{opacity:0}
+.sp-o{position:absolute}
 .sp-tint{display:block;width:100%;-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat}
 .sp-o img,.sp-o svg{display:block;width:100%;height:auto;-webkit-user-drag:none;user-select:none;overflow:visible}
-@keyframes spRise{from{transform:translateY(4vh)}to{transform:translateY(var(--up))}}
 .sp-o svg{display:block;overflow:visible}
 .sp-load{position:absolute;z-index:3;padding:10px 14px 12px;border-radius:16px;background:rgba(251,252,252,.88);box-shadow:0 4px 16px rgba(0,0,0,.06);right:max(20px,6vw);bottom:calc(env(safe-area-inset-bottom,0px) + 36px);width:min(42vw,200px);text-align:right;font-size:12px;font-weight:700;color:#888;letter-spacing:.08em;transition:opacity .4s}
 .sp-load .bar{margin-top:8px;height:6px;border-radius:3px;background:#E8E8EC;overflow:hidden}
@@ -1780,19 +1779,12 @@ const BANDS = [['#EC5D47'], ['#F6C45A'], ['#B4D844'], ['#629EF8'], ['#846EE3']];
 // 画像の形だけを使って、好きな色で塗る（形の切り抜きに色を流し込む）
 const tint = (name, ar, color, tf = '') => `<span class="sp-tint" style="--m:url(img/splash/${name}.png);aspect-ratio:${ar};background:${color};${tf ? `transform:${tf}` : ''}"></span>`;
 const ring = color => `<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="38" fill="none" stroke="${color}" stroke-width="16"/></svg>`;
-const OBJS = [   // いただいた画像のオブジェクト（赤だけは、なめらかな曲線を残した自然な形に描き直し）。3つ目：ロード中に上る距離（vh）
+const OBJS = [   // いただいた画像のオブジェクト（赤だけは、なめらかな曲線を残した自然な形に描き直し）。ロード中は動かさず、その場に置く
   ['<svg viewBox="0 0 300 520" aria-hidden="true"><path d="M-40 20C40 -10 140 10 190 80C232 140 196 210 204 270C212 334 280 372 262 438C244 500 160 528 70 516C10 508 -40 490 -60 460Z" fill="#EC6650"/></svg>', 'left:-14vw;top:16vh;width:58vw', -12],
   ['<img src="img/splash/yellow.png" alt="">', 'left:6vw;top:50vh;width:50vw', -16],
   ['<img src="img/splash/purple.png" alt="">', 'right:0;top:4vh;width:40vw', -20],
   ['<img src="img/splash/zig.png" alt="">', 'left:16vw;top:9vh;width:50vw', -26],
   ['<img src="img/splash/swirl.png" alt="">', 'right:2vw;top:56vh;width:44vw', -32],
-  // 後半に下があかないよう、画面の下から上ってくる2組目。1組目と対角に鏡うつしの構図にして、
-  // 大きな形は画面の端に寄せ、中央（アイコンが出る所）と右下（ロード表示）はあけておく。色と形は1組目と変える
-  [tint('swirl', 381 / 235, '#886DEB', 'scaleX(-1) rotate(-12deg)'), 'left:2vw;top:104vh;width:40vw', -52],
-  ['<svg viewBox="0 0 300 520" aria-hidden="true" style="transform:scaleX(-1)"><path d="M-40 20C40 -10 140 10 190 80C232 140 196 210 204 270C212 334 280 372 262 438C244 500 160 528 70 516C10 508 -40 490 -60 460Z" fill="#4A9BF5"/></svg>', 'right:-12vw;top:92vh;width:44vw', -46],
-  ['<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="48" fill="#AAD900"/></svg>', 'left:46vw;top:112vh;width:15vw', -70],
-  [tint('zig', 469 / 263, '#FF5A46', 'rotate(8deg)'), 'left:30vw;top:146vh;width:36vw', -62],
-  [ring('#FFC23F'), 'left:12vw;top:136vh;width:11vw', -60],
 ];
 // 5色の流れを、四方八方から曲線を描いて中心へ吸い寄せる。太い線が中心に近づくほど細く小さくなり、最後は中心の光の玉に吸い込まれる
 function gather(cv){
@@ -1833,7 +1825,7 @@ function gather(cv){
 }
 function showSplash(){
   const el = document.createElement('div'); el.className = 'splash'; el.setAttribute('aria-label', 'ARTORO');
-  const objs = OBJS.map(([html, pos, d]) => `<div class="sp-o" style="${pos};--up:${d}vh">${html}</div>`).join('');
+  const objs = OBJS.map(([html, pos, d]) => `<div class="sp-o" style="${pos}">${html}</div>`).join('');
   el.innerHTML = `<div class="sp-objs">${objs}</div>
     <div class="sp-load"><span class="txt">ロード中…</span><div class="bar"><i></i></div></div>
     <canvas class="sp-gather"></canvas>
