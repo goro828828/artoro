@@ -1072,7 +1072,11 @@ const ani = (el, kf, o) => el.animate(kf, { fill: 'none', ...o }).finished.catch
 const poko = (n, delay = 0) => Sound.se('poko', delay, n);
 const LOGO_PLAYS = {
   // ① アイコンが左へ消えて、上から降ってきて着地（ぽよんと弾む）
-  drop: ({ ic, u }) => { poko(0); poko(4, .62); return ani(ic, [
+  drop: ({ ic, u, ls, v }) => { poko(0); poko(4, .62);
+    // 着地の衝撃で、まわりの文字が「ズンッ」と跳ね上がる（アイコンに近い文字ほど少し早く、大きく）
+    ls.forEach((l, i) => ani(l, [{ transform: 'none', easing: 'cubic-bezier(.2,.9,.3,1)' }, { transform: `translateY(${-(14 - i * 1.2) * v}px)`, offset: .3, easing: 'cubic-bezier(.6,0,.9,.5)' },
+      { transform: `translateY(0) scale(1.06,.9)`, offset: .62 }, { transform: `translateY(${-2.5 * v}px)`, offset: .8 }, { transform: 'none' }], { duration: 560, delay: 990 + i * 25 }));
+    return ani(ic, [
     { transform: 'none', opacity: 1 }, { transform: `translateX(${-28 * u}px) rotate(-20deg)`, opacity: 0, offset: .28 },
     { transform: `translateY(${-90 * u}px)`, opacity: 0, offset: .3 }, { transform: `translateY(${-90 * u}px)`, opacity: 1, offset: .4, easing: 'cubic-bezier(.55,0,1,.45)' },
     { transform: 'translateY(0) scale(1.15,.8)', offset: .66, easing: 'ease-out' }, { transform: `translateY(${-9 * u}px) scale(.95,1.05)`, offset: .8, easing: 'ease-in' },
