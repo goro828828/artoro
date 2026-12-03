@@ -503,7 +503,7 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* ================= sound：BGMと効果音（音声ファイルは使わず、Web Audioでその場で合成） ================= */
 const Sound = (() => {
-  let ctx = null, master, bgmBus, seBus, wet, noiseBuf, unlocked = false, want = null, cur = null, track = null, trackGain = null, step = 0, nextT = 0, timer = null, muteUntil = 0;
+  let ctx = null, master, bgmBus, seBus, wet, bgmRev, wow, noiseBuf, unlocked = false, want = null, cur = null, track = null, trackGain = null, step = 0, nextT = 0, timer = null, muteUntil = 0;
   const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
   function init(){
     if (ctx) return; const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
@@ -516,6 +516,11 @@ const Sound = (() => {
     for (let c = 0; c < 2; c++){ const ch = ir.getChannelData(c); for (let i = 0; i < len; i++) ch[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3); }
     const rev = ctx.createConvolver(), revOut = ctx.createGain(); rev.buffer = ir; revOut.gain.value = .45; rev.connect(revOut); revOut.connect(seBus);
     wet = ctx.createGain(); wet.connect(seBus); wet.connect(rev);
+    // BGM用の部屋の残響（2.4秒。左右で少し違うノイズにして広がりを出す）と、テープのようなごくわずかな音程のゆれ
+    const blen = Math.floor(ctx.sampleRate * 2.4), bir = ctx.createBuffer(2, blen, ctx.sampleRate);
+    for (let c = 0; c < 2; c++){ const ch = bir.getChannelData(c); for (let i = 0; i < blen; i++){ const x = i / blen; ch[i] = (Math.random() * 2 - 1) * Math.pow(1 - x, 2.6) * (i < ctx.sampleRate * .012 ? i / (ctx.sampleRate * .012) : 1); } }
+    bgmRev = ctx.createConvolver(); bgmRev.buffer = bir; const brTone = ctx.createBiquadFilter(); brTone.type = 'lowpass'; brTone.frequency.value = 4200; bgmRev.connect(brTone); brTone.connect(bgmBus);
+    wow = ctx.createGain(); wow.gain.value = 5; const wl = ctx.createOscillator(); wl.frequency.value = .55; wl.connect(wow); wl.start();
     applyVol();
   }
   function applyVol(){ if (!ctx) return; const st = S.settings; master.gain.value = st.vol ?? .7;
@@ -543,17 +548,104 @@ const Sound = (() => {
   const pad = (d, ms, t, len, vol = .02) => ms.forEach(m => [-7, 7].forEach(dt => tone(d, { f: mtof(m), t, dur: len, type: 'sawtooth', vol, a: len * .3, dec: len, detune: dt, filter: 900 })));
   const kick = (d, t, vol = .3) => tone(d, { f: 150, t, dur: .22, glide: 45, vol, a: .002, dec: .22 });
   // ---- 曲（16分音符ごとに鳴らす） ----
-  const at = (mel, i, fn) => mel && mel.forEach(([st, m, l]) => { if (st === i) fn(m, l); });
-  const HOME_MEL = [[[0,76,4],[4,74,2],[6,72,2],[8,74,6]], [[0,72,4],[4,71,2],[6,69,2],[8,72,6]], [[0,69,4],[4,72,2],[6,74,2],[8,77,6]], [[0,76,4],[4,74,4],[8,71,8]]];
+  const at = (mel, i, fn) => mel && mel.forEach(([st, m, l, ve]) => { if (st === i) fn(m, l, ve ?? 1); });
+  // ---- ホームの曲のデータ ----
+  // 和音：v = エレピで押さえる音（根音を抜いた弾きやすい形）、b = ベース。split があれば小節の途中で v2 / b2 に変わる
+  const HOME_CH = [
+    { v: [57, 60, 64, 67], b: 41 },                                   // Fmaj9
+    { v: [55, 59, 62, 64], b: 40 },                                   // Em7(add11)
+    { v: [60, 64, 67, 71], b: 45 },                                   // Am9
+    { v: [53, 57, 60, 64], b: 43 },                                   // G13sus（F/G）
+    { v: [57, 60, 64, 67], b: 41 },                                   // Fmaj9
+    { v: [56, 59, 62, 65], b: 40 },                                   // E7(♭9)
+    { v: [55, 60, 64, 67], b: 45, split: 8, v2: [54, 57, 60, 64], b2: 38 },   // Am7 → D9
+    { v: [53, 57, 60, 62], b: 43 },                                   // Dm7/G
+  ];
+  // 伴奏のリズム：[16分の位置, 長さ, 強さ, 次の和音を先取りするか]
+  const HOME_COMP = [
+    [[0, 6, 1], [7, 2, .5], [10, 5, .7]],
+    [[0, 4, .95], [6, 3, .55], [11, 2, .5], [14, 2, .6, 1]],
+    [[0, 8, 1], [10, 2, .55], [12, 3, .65]],
+    [[2, 4, .8], [6, 2, .5], [10, 4, .75], [14, 2, .55, 1]],
+  ];
+  // 旋律：小節ごとに [16分の位置, 音, 長さ, 強さ]
+  const HOME_MEL = [
+    [[6,69,2,.8],[8,72,4],[12,76,4]], [[0,74,6],[6,72,2,.8],[8,71,8]], [[2,72,2,.8],[4,76,4],[8,79,4],[12,76,2,.8],[14,74,2,.8]], [[0,74,10],[12,72,2,.7],[14,74,2,.8]],
+    [[0,76,6],[6,77,2,.8],[8,76,4],[12,72,4]], [[0,71,6],[6,74,2,.8],[8,77,6],[14,76,2,.7]], [[0,76,4],[4,72,4],[8,74,4],[12,69,4,.8]], [[0,74,12]],
+    [[0,81,4],[4,79,2,.8],[6,76,2,.8],[8,77,8]], [[0,76,4],[4,74,2,.8],[6,71,2,.8],[8,74,8]], [[0,72,2,.7],[2,74,2,.8],[4,76,6],[10,79,2,.8],[12,83,4]], [[0,81,8],[8,79,4],[12,77,4,.85]],
+    [[0,76,4],[4,77,2,.8],[6,79,2,.85],[8,84,6],[14,81,2,.7]], [[0,80,6],[6,77,2,.8],[8,74,4],[12,71,4,.85]], [[0,72,4],[4,76,4],[8,78,4],[12,74,4,.85]], [[0,72,12,.9]],
+  ];
+  // パン（左右の位置）。古いブラウザでは使わない
+  const panTo = (dest, p) => { if (!p || !ctx.createStereoPanner) return dest; const n = ctx.createStereoPanner(); n.pan.value = Math.max(-1, Math.min(1, p)); n.connect(dest); return n; };
+  // FM合成のエレピ：搬送波（サイン）を、ほぼ同じ高さのサインで揺らす。揺れの深さを鍵盤を叩いた直後だけ大きくして、すぐ減らす（＝叩いた瞬間だけ明るい）。
+  // さらに14倍の高さの短い「チーン」という金属の響き（トーンバー）を少しだけ足す
+  function ep(dest, m, t, len, vol, pan = 0){
+    const f = mtof(m), out = panTo(dest, pan), c = ctx.createOscillator(), mo = ctx.createOscillator(), mg = ctx.createGain(), g = ctx.createGain(), lp = ctx.createBiquadFilter();
+    const rel = Math.max(.25, len * 1.15), hi = Math.max(.35, 1 - (m - 60) / 40);
+    c.frequency.value = f; mo.frequency.value = f * 1.003; if (wow){ wow.connect(c.detune); }
+    mg.gain.setValueAtTime(f * 1.6 * Math.min(1, vol * 30), t); mg.gain.exponentialRampToValueAtTime(f * .12, t + .35 * hi);
+    mo.connect(mg); mg.connect(c.frequency);
+    lp.type = 'lowpass'; lp.frequency.value = 2600 + vol * 40000; lp.Q.value = .3;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .004); g.gain.exponentialRampToValueAtTime(vol * .45, t + .5 * hi); g.gain.setTargetAtTime(.0001, t + len, rel * .3);
+    c.connect(lp); lp.connect(g); g.connect(out);
+    const tb = ctx.createOscillator(), tg = ctx.createGain(); tb.frequency.value = f * 14.02; tg.gain.setValueAtTime(vol * .05 * hi, t); tg.gain.exponentialRampToValueAtTime(.00001, t + .09);
+    tb.connect(tg); tg.connect(out);
+    const end = t + len + rel * 1.6; c.start(t); mo.start(t); tb.start(t); c.stop(end); mo.stop(end); tb.stop(t + .12);
+    setTimeout(() => { try { wow && wow.disconnect(c.detune); } catch {} }, (end - ctx.currentTime) * 1000 + 200);
+  }
+  // 指弾きのベース：サイン＋少しだけ倍音、はじいた瞬間だけ明るく
+  function bass(dest, m, t, len, vol){
+    const f = mtof(m), o = ctx.createOscillator(), o2 = ctx.createOscillator(), lp = ctx.createBiquadFilter(), g = ctx.createGain();
+    o.frequency.value = f; o2.type = 'triangle'; o2.frequency.value = f; const g2 = ctx.createGain(); g2.gain.value = .35;
+    lp.type = 'lowpass'; lp.frequency.setValueAtTime(900, t); lp.frequency.exponentialRampToValueAtTime(260, t + .18);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .012); g.gain.exponentialRampToValueAtTime(vol * .55, t + .25); g.gain.setTargetAtTime(.0001, t + len, .06);
+    o.connect(lp); o2.connect(g2); g2.connect(lp); lp.connect(g); g.connect(dest); const end = t + len + .4; o.start(t); o2.start(t); o.stop(end); o2.stop(end);
+  }
+  // 笛のような旋律：やわらかい立ち上がり、少し遅れてかかるビブラート、息の音をほんの少し
+  function flute(dest, m, t, len, vol){
+    const f = mtof(m), out = panTo(dest, .12), o = ctx.createOscillator(), o2 = ctx.createOscillator(), g = ctx.createGain(), g2 = ctx.createGain(), vib = ctx.createOscillator(), vg = ctx.createGain();
+    o.frequency.value = f; o2.frequency.value = f * 2; g2.gain.value = .12;
+    vib.frequency.value = 5.2; vg.gain.setValueAtTime(0, t); vg.gain.linearRampToValueAtTime(0, t + Math.min(.25, len * .4)); vg.gain.linearRampToValueAtTime(f * .006, t + Math.min(.6, len * .8));
+    vib.connect(vg); vg.connect(o.frequency); vg.connect(o2.detune);
+    o.detune.setValueAtTime(-18, t); o.detune.linearRampToValueAtTime(0, t + .06);   // 吹き始めにわずかに下から入る
+    const end = t + len;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .05); g.gain.linearRampToValueAtTime(vol * .85, t + Math.max(.06, len * .7)); g.gain.setTargetAtTime(.0001, end, .07);
+    o.connect(g); o2.connect(g2); g2.connect(g); g.connect(out);
+    noise(out, { t, dur: .09, vol: vol * .25, type: 'bandpass', f: f * 2, q: 2 });
+    o.start(t); o2.start(t); vib.start(t); o.stop(end + .5); o2.stop(end + .5); vib.stop(end + .5);
+  }
+  const softKick = (d, t, vol) => { tone(d, { f: 95, t, dur: .2, glide: 42, vol, a: .004, dec: .22 }); };
+  const rim = (d, t, vol) => { noise(d, { t, dur: .045, vol, type: 'bandpass', f: 1900, q: 3 }); tone(d, { f: 820, t, dur: .03, vol: vol * .5, a: .001, dec: .03 }); };
   const GACHA_MEL = [[[0,79,2],[2,81,2],[4,79,2],[6,76,2],[8,74,4],[12,76,4]], [[0,74,2],[2,76,2],[4,79,4],[8,81,2],[10,79,2],[12,76,4]], [[0,76,2],[2,74,2],[4,72,4],[8,74,2],[10,76,2],[12,79,4]], [[0,81,4],[4,79,4],[8,84,8]]];
   const MUSEUM_MEL = [[[0,81,6],[6,78,2],[8,76,8]], [[0,78,6],[6,74,2],[8,73,8]], [[0,74,4],[4,76,4],[8,78,4],[12,81,4]], [[0,83,8],[8,81,8]]];
   const TRACKS = {
-    // ホーム：やわらかいピアノのアルペジオとベルのメロディ（ハ長調・84）
-    home: { bpm: 84, bars: 8, play(s, t, sd, d){ const b = Math.floor(s / 16), bar = b % 4, i = s % 16, ch = [[60,64,67],[57,60,64],[53,57,60],[55,59,62]][bar];
-      if (i === 0){ pad(d, ch, t, sd * 16, .016); tone(d, { f: mtof(ch[0] - 12), t, dur: sd * 8, type: 'triangle', vol: .09, a: .01, dec: sd * 8 }); }
-      if (i === 8) tone(d, { f: mtof(ch[0] - 12), t, dur: sd * 8, type: 'triangle', vol: .07, a: .01, dec: sd * 8 });
-      if (i % 2 === 0) pluck(d, ch[[0,1,2,1,2,1,0,1][i / 2]] + 12, t, sd * 3, .045);
-      if (b < 4) at(HOME_MEL[bar], i, (m, l) => bell(d, m, t, sd * l * 1.2, .05)); } },
+    // ホーム：ローファイ／シティポップ寄りのやわらかいエレピのバンド（ハ長調・82・16小節でひと回り）。
+    // 打ち込みっぽさ（ビット感）が出ないように、実際の曲づくりと同じことをしている：
+    //  ・音色：矩形波やノコギリ波をやめ、FM合成のエレピ（揺れる倍音が鍵盤を叩いた瞬間だけ明るく、すぐ丸くなる）と、ビブラートのかかる笛のような旋律
+    //  ・和音：ドミソのような三和音ではなく、7th・9th・sus の和音を、指で弾ける形（ボイシング）で鳴らす
+    //  ・人の演奏のゆらぎ：16分の裏を少し遅らせるハネ（スウィング）、毎回少しずれるタイミングと強さ、和音を下から少しずらして弾く
+    //  ・空間：部屋の残響、左右の広がり、テープのようなわずかな音程のゆれ。ドラムは小さく、ブラシのような柔らかい音
+    home: { bpm: 82, bars: 16, rev: .32, gain: .65, play(s, t, sd, d){ const b = Math.floor(s / 16), bar = b % 8, i = s % 16, sec = b >> 3;
+      const C = HOME_CH[bar], v = () => .82 + Math.random() * .3;
+      t = Math.max(ctx.currentTime, t + (i % 2 ? sd * .17 : 0) + (Math.random() - .5) * .014);   // ハネ＋ゆらぎ
+      // エレピの伴奏（小節ごとにリズムを変える。最後の拍で次の和音を先取りすることも）
+      const comp = HOME_COMP[(bar + sec) % 4];
+      comp.forEach(([st, len, vel, nx]) => { if (st !== i) return; const notes = nx ? HOME_CH[(bar + 1) % 8].v : (C.split && i >= C.split) ? C.v2 : C.v;
+        notes.forEach((m, k) => ep(d, m, t + k * (.008 + Math.random() * .01), sd * len, .03 * vel * v(), (k - 1.5) * .18)); });
+      // ベース（やわらかい指弾き）
+      if (i === 0) bass(d, C.b, t, sd * 5, .11 * v());
+      if (i === 7 && bar % 2 === 0) bass(d, C.b + 7, t, sd * 2, .07 * v());
+      if (i === 10) bass(d, C.split ? C.b2 : C.b, t, sd * 5, .09 * v());
+      if (i === 14 && bar % 2 === 1) bass(d, (HOME_CH[(bar + 1) % 8].b) - 1, t, sd * 2, .06 * v());
+      // ドラム（小さく、ブラシのように）。最初の2小節はドラムなしで静かに始める
+      if (s >= 32){
+        if (i === 0 || (i === 10 && bar % 2 === 0) || (i === 7 && bar % 4 === 3)) softKick(d, t, .16 * v());
+        if (i === 4 || i === 12) rim(d, t, .05 * v());
+        noise(d, { t, dur: i % 4 === 2 ? .06 : .035, vol: (i % 4 === 0 ? .014 : i % 2 ? .008 : .011) * v(), type: 'highpass', f: 7500 });
+      }
+      // 旋律（1回目と2回目で違うメロディ）
+      at(HOME_MEL[b], i, (m, l, ve = 1) => flute(d, m, t, sd * l, .05 * ve * (.9 + Math.random() * .15)));
+    } },
     // ガチャ：明るくテンポの速いポップ（124）。ビット感の強い矩形波をやめ、やわらかいシンセとエレピの音にする
     gacha: { bpm: 124, bars: 8, play(s, t, sd, d){ const b = Math.floor(s / 16), bar = b % 4, i = s % 16, ch = [[53,57,60],[55,59,62],[52,55,59],[57,60,64]][bar];
       if (i === 0){ pad(d, ch, t, sd * 16, .014); }
@@ -602,7 +694,8 @@ const Sound = (() => {
     want = name; if (!ctx || !unlocked || cur === name) return;
     if (trackGain){ const g = trackGain; g.gain.cancelScheduledValues(ctx.currentTime); g.gain.setTargetAtTime(0, ctx.currentTime, .25); setTimeout(() => g.disconnect(), 2000); }
     cur = name; track = TRACKS[name]; if (!track) return;
-    trackGain = ctx.createGain(); trackGain.gain.value = 0; trackGain.gain.setTargetAtTime(1, ctx.currentTime + .15, .45); trackGain.connect(bgmBus);
+    trackGain = ctx.createGain(); trackGain.gain.value = 0; trackGain.gain.setTargetAtTime(track.gain ?? 1, ctx.currentTime + .15, .45); trackGain.connect(bgmBus);
+    if (track.rev && bgmRev){ const snd = ctx.createGain(); snd.gain.value = track.rev; trackGain.connect(snd); snd.connect(bgmRev); }
     step = 0; nextT = ctx.currentTime + .15; if (!timer) timer = setInterval(sched, 25);
   }
   // ---- 効果音 ----
