@@ -408,26 +408,24 @@ body.wo .home .hsub .mode{z-index:96}
 .sp-objs{position:absolute;inset:0;transition:opacity .5s ease,transform .7s cubic-bezier(.5,0,.8,.4)}
 .splash.p2 .sp-objs{opacity:0;transform:translateY(-30vh)}
 .sp-o{position:absolute;animation:spRise 3.4s linear forwards}
-.sp-o img{display:block;width:100%;height:auto;-webkit-user-drag:none;user-select:none}
+.sp-o img,.sp-o svg{display:block;width:100%;height:auto;-webkit-user-drag:none;user-select:none;overflow:visible}
 @keyframes spRise{from{transform:translateY(4vh)}to{transform:translateY(var(--up))}}
 .sp-o svg{display:block;overflow:visible}
 .sp-load{position:absolute;right:max(20px,6vw);bottom:calc(env(safe-area-inset-bottom,0px) + 36px);width:min(42vw,200px);text-align:right;font-size:12px;font-weight:700;color:#888;letter-spacing:.08em;transition:opacity .4s}
 .sp-load .bar{margin-top:8px;height:6px;border-radius:3px;background:#E8E8EC;overflow:hidden}
 .sp-load .bar i{display:block;height:100%;width:0;border-radius:3px;background:linear-gradient(90deg,#FF5040,#FFC145,#A8D900,#4A9EFF,#8A72EC)}
 .splash.p2 .sp-load{opacity:0}
-/* ② 渦を巻いて中心へ */
-.sp-swirl{position:absolute;left:50%;top:50%;width:0;height:0}
-.sp-sw{position:absolute;left:0;top:0;width:var(--w);height:2.6vmin;margin:-1.3vmin 0 0;border-radius:1vmin;transform-origin:0 50%;opacity:0}
-.splash.p2 .sp-sw{animation:spSuck 1.3s cubic-bezier(.35,.05,.6,.6) forwards;animation-delay:var(--dl)}
-@keyframes spSuck{0%{opacity:0;transform:rotate(var(--a)) translateX(62vmax) rotate(-100deg) scaleX(1.4)}8%{opacity:1}88%{opacity:1}100%{opacity:0;transform:rotate(calc(var(--a) + 260deg)) translateX(0) rotate(-100deg) scaleX(.1)}}
+/* ② 5色の太い流れが、四方八方から曲がりながら中心へ集まる（元気玉が集まるように）。中心に近づくほど細く小さくなり、光の玉になる */
+.sp-gather{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.sp-tile{transition:filter .4s}
 /* ③④ アイコンと文字 */
 .sp-mid{position:absolute;left:0;right:0;top:50%;height:0;display:flex;align-items:center;justify-content:center}
 .sp-tile{position:relative;flex:none;width:min(30vmin,150px);aspect-ratio:434/370}
 .sp-tile img{position:absolute;inset:0;width:100%;height:100%}
 @keyframes spTile{to{opacity:1;transform:scale(1)}}
-.sp-band{opacity:0}
+.sp-band{opacity:0;transform-origin:50% 55%}
 .splash.p3 .sp-band{animation:spBand .4s cubic-bezier(.2,1.3,.4,1) forwards;animation-delay:var(--dl)}
-@keyframes spBand{from{opacity:0;transform:translateX(var(--fx)) scale(.6)}to{opacity:1;transform:none}}
+@keyframes spBand{from{opacity:0;transform:scale(.15);filter:brightness(2.2)}60%{filter:brightness(1.4)}to{opacity:1;transform:none;filter:none}}
 .sp-word{display:flex;overflow:hidden;max-width:0;transition:max-width .9s cubic-bezier(.5,0,.2,1),margin .9s cubic-bezier(.5,0,.2,1);font-family:var(--f-latin);font-weight:700;font-size:clamp(34px,10.5vmin,60px);letter-spacing:.04em;color:#FF5A46}
 .splash.p4 .sp-word{max-width:6em;margin-left:3.5vmin}
 .sp-word span{display:inline-block;opacity:0;transform:translateY(.4em)}
@@ -1762,20 +1760,46 @@ render();
    ④ アイコンが左にずれながら「ARTORO」が1文字ずつ現れ、下に「タップしてはじめる」がじんわり点滅。押すとアプリが始まる */
 const BANDS = [['#EC5D47'], ['#F6C45A'], ['#B4D844'], ['#629EF8'], ['#846EE3']];   // アイコンの5色
 // 上っていくオブジェクト（左位置%, 大きさvmin, かかる秒数, 中身）
-const OBJS = [   // いただいた画像から切り出したオブジェクトをそのまま使う（位置・大きさ・上っていく速さ）
-  ['coral_yellow', 'left:0;top:26vh;width:47vw', -12],   // 3つ目の数字：ロードのあいだに上る距離（vh）。それぞれ速さが違う
-  ['purple', 'right:0;top:8vh;width:28vw', -18],
-  ['zig', 'left:12vw;top:12vh;width:35vw', -24],
-  ['swirl', 'right:6vw;top:58vh;width:25vw', -30],
-  ['dot', 'left:68vw;top:63vh;width:3.8vw', -38],
+const OBJS = [   // いただいた画像のオブジェクト（赤だけは、なめらかな曲線を残した自然な形に描き直し）。3つ目：ロード中に上る距離（vh）
+  ['<svg viewBox="0 0 300 520" aria-hidden="true"><path d="M-40 20C40 -10 140 10 190 80C232 140 196 210 204 270C212 334 280 372 262 438C244 500 160 528 70 516C10 508 -40 490 -60 460Z" fill="#EC6650"/></svg>', 'left:-14vw;top:16vh;width:58vw', -12],
+  ['<img src="img/splash/yellow.png" alt="">', 'left:6vw;top:50vh;width:50vw', -16],
+  ['<img src="img/splash/purple.png" alt="">', 'right:0;top:4vh;width:40vw', -20],
+  ['<img src="img/splash/zig.png" alt="">', 'left:16vw;top:9vh;width:50vw', -26],
+  ['<img src="img/splash/swirl.png" alt="">', 'right:2vw;top:56vh;width:44vw', -32],
 ];
+// 5色の流れを、四方八方から曲線を描いて中心へ吸い寄せる。太い線が中心に近づくほど細く小さくなり、最後は中心の光の玉に吸い込まれる
+function gather(cv){
+  if (!cv || reduced) return;
+  const dpr = Math.min(2, devicePixelRatio || 1), W = cv.clientWidth, H = cv.clientHeight; cv.width = W * dpr; cv.height = H * dpr;
+  const g = cv.getContext('2d'); g.scale(dpr, dpr); g.lineCap = 'round';
+  const cx = W / 2, cy = H / 2, R0 = Math.hypot(W, H) * 0.62, cols = BANDS.map(b => b[0]);
+  const P = []; for (let i = 0; i < 46; i++){ P.push({ a0: Math.random() * Math.PI * 2, r0: R0 * (0.75 + Math.random() * 0.4), w: (0.9 + Math.random() * 1.2) * (Math.random() < .5 ? 1 : -1), c: cols[i % 5],
+    lw: 16 + Math.random() * 18, t0: Math.random() * 0.62, dur: 0.75 + Math.random() * 0.35, prev: null }); }
+  const T = 1650, start = performance.now();
+  const pos = (p, e) => { const k = Math.pow(1 - e, 1.6), r = p.r0 * k, a = p.a0 + p.w * (1 - k); return [cx + Math.cos(a) * r, cy + Math.sin(a) * r, k]; };
+  const frame = now => {
+    const t = (now - start) / T; if (t > 1.35){ cv.remove(); return; }
+    g.globalCompositeOperation = 'destination-out'; g.fillStyle = 'rgba(0,0,0,.2)'; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over';   // 尾を少しずつ消す
+    let absorbed = 0;
+    for (const p of P){
+      const e = (t - p.t0) / p.dur; if (e <= 0) continue; if (e >= 1){ absorbed++; continue; }
+      const ee = 1 - Math.pow(1 - e, 2.2), [x, y, k] = pos(p, ee);
+      if (p.prev){ g.strokeStyle = p.c; g.lineWidth = Math.max(1.5, p.lw * Math.pow(k, 0.9)); g.beginPath(); g.moveTo(p.prev[0], p.prev[1]); g.lineTo(x, y); g.stroke(); }
+      p.prev = [x, y];
+    }
+    // 中心の光の玉：吸い込んだ分だけ大きく明るく
+    const glow = Math.max(Math.min(1, absorbed / P.length * 2), Math.min(1, Math.max(0, (t - 0.12) / 0.9)) * 0.85) * (t < 1.12 ? 1 : Math.max(0, 1 - (t - 1.12) / 0.25)), rr = 20 + glow * Math.min(W, H) * 0.26;
+    if (glow > 0){ const gr = g.createRadialGradient(cx, cy, 0, cx, cy, rr); gr.addColorStop(0, `rgba(255,255,255,${glow})`); gr.addColorStop(.25, `rgba(255,250,225,${glow})`); gr.addColorStop(.55, `rgba(255,214,140,${glow * .6})`); gr.addColorStop(.8, `rgba(170,150,255,${glow * .2})`); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.beginPath(); g.arc(cx, cy, rr, 0, Math.PI * 2); g.fill(); }
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+}
 function showSplash(){
   const el = document.createElement('div'); el.className = 'splash'; el.setAttribute('aria-label', 'ARTORO');
-  const objs = OBJS.map(([f, pos, d]) => `<div class="sp-o" style="${pos};--up:${d}vh"><img src="img/splash/${f}.png" alt="" draggable="false"></div>`).join('');
-  const sw = []; for (let k = 0; k < 15; k++){ const [c] = BANDS[k % 5]; sw.push(`<span class="sp-sw" style="background:linear-gradient(90deg,${c},${c}00);--w:${26 + (k * 7) % 18}vmin;--a:${(k * 24 + (k % 3) * 9).toFixed(0)}deg;--dl:${((k % 5) * 0.05 + Math.floor(k / 5) * 0.06).toFixed(2)}s"></span>`); }
+  const objs = OBJS.map(([html, pos, d]) => `<div class="sp-o" style="${pos};--up:${d}vh">${html}</div>`).join('');
   el.innerHTML = `<div class="sp-objs">${objs}</div>
     <div class="sp-load"><span class="txt">ロード中…</span><div class="bar"><i></i></div></div>
-    <div class="sp-swirl">${sw.join('')}</div>
+    <canvas class="sp-gather"></canvas>
     <div class="sp-mid"><div class="sp-tile">${[1, 2, 3, 4, 5].map(k => `<img class="sp-band" src="img/splash/band${k}.png" alt="" style="--dl:${((k - 1) * 0.08).toFixed(2)}s;--fx:${k % 2 ? -40 : 40}%">`).join('')}</div><div class="sp-word">${[...'ARTORO'].map((ch, i) => `<span style="--i:${i}">${ch}</span>`).join('')}</div></div>
     <button class="sp-start" type="button">タップしてはじめる</button>`;
   document.body.appendChild(el);
@@ -1788,10 +1812,10 @@ function showSplash(){
     if (t < 1) requestAnimationFrame(tick); else next(); };
   requestAnimationFrame(tick);
   let started = false;
-  const next = () => { setTimeout(() => el.classList.add('p2'), 250);                       // ② 渦
-    setTimeout(() => el.classList.add('p3'), reduced ? 300 : 1450);                          // ③ アイコン
-    setTimeout(() => el.classList.add('p4'), reduced ? 500 : 2400);                          // ④ 文字
-    setTimeout(() => el.classList.add('p5'), reduced ? 700 : 3600); };                       // タップしてはじめる
+  const next = () => { setTimeout(() => { el.classList.add('p2'); gather(el.querySelector('.sp-gather')); }, 250);   // ② 集まる
+    setTimeout(() => el.classList.add('p3'), reduced ? 300 : 2000);                          // ③ アイコン
+    setTimeout(() => el.classList.add('p4'), reduced ? 500 : 2900);                          // ④ 文字
+    setTimeout(() => el.classList.add('p5'), reduced ? 700 : 4100); };                       // タップしてはじめる
   el.querySelector('.sp-start').addEventListener('click', e => { e.stopPropagation(); if (started) return; started = true; el.classList.add('out'); setTimeout(() => el.remove(), 600); });
 }
 showSplash();
