@@ -1499,7 +1499,7 @@ function pageMuseum(P){
   else if (P.kind === 'place'){ works = coll().filter(c => c.source === 'pass' && c.place.name === P.place).map(c => ({ w:c.work, c })); title = P.place; }
   else { works = coll().filter(c => c.source === P.src && (UI.pfilter === 'all' || c.work.tags.includes(UI.pfilter))).map(c => ({ w:c.work, c })); title = '他人の作品'; }
   P._works = works;
-  const grid = P.view === 'grid';
+  const grid = S.settings.museumView === 'grid';   // 横並び／縦の表示は保存して、どの美術館でも同じにする
   const right = `<button class="iconbtn r" data-act="wallView" aria-label="${grid ? '壁に並べて表示' : '一覧で表示'}">${grid ? I.wall : I.grid}</button>`;
   if (!works.length && P.kind !== 'mine') return shell(title, `${ownerHTML}<div class="empty">まだ作品がありません。${P.kind === 'mine' ? '<button class="pbtn red" data-act="newWork">作品を追加</button>' : ''}</div>`, right);
   const badge = x => P.kind === 'artist' && x.c ? '<span class="wbadge got">もらった</span>' : '';
@@ -1858,7 +1858,7 @@ document.addEventListener('click', e => {
       break; }
     case 'fxColl': closeFx(); UI.pages = []; UI.tab = 'me'; UI.ptab = 'others'; render(); window.scrollTo(0,0); break;
     case 'openC': { const c = S.collection.find(x => x.id === d.cid); if (c) push({ type:'detail', w: c.work, c, from:'coll' }); break; }
-    case 'wallView': P.view = P.view === 'grid' ? 'wall' : 'grid'; renderPage(true); break;
+    case 'wallView': S.settings.museumView = S.settings.museumView === 'grid' ? 'wall' : 'grid'; save(); renderPage(true); break;
     case 'toArtist': openArtist(P.w.artist); break;
     case 'follow': { const h = d.h, i = S.following.indexOf(h); i >= 0 ? S.following.splice(i,1) : S.following.push(h); save(); renderPage(true); break; }
     case 'newWork': openWorkForm(null, P?.albumId); break;
