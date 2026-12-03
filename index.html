@@ -1126,8 +1126,13 @@ async function logoPlay(name){
   if (!name){ if (!logoBag.length) logoBag = Object.keys(LOGO_PLAYS).sort(() => Math.random() - .5); name = logoBag.pop(); }
   logoBusy = true; try { await LOGO_PLAYS[name](p); } finally { logoBusy = false; }
 }
-// ホームでしばらく触らないと、20〜35秒ごとにひとつ勝手にあそぶ
-function logoIdleTick(){ clearTimeout(logoIdle); logoIdle = setTimeout(() => { if (UI.tab === 'home' && !UI.pages.length && !document.hidden && document.querySelector('.logo')) logoPlay(); logoIdleTick(); }, 20000 + Math.random() * 15000); }
+// ホームで2秒なにも触らないと、あそびがランダムな順番で次々にくり返される（触ると止まり、また2秒たつと再開）
+let logoRun = 0;
+function logoIdleTick(){ clearTimeout(logoIdle); const my = ++logoRun;
+  const loop = async () => { if (my !== logoRun) return;
+    if (UI.tab === 'home' && !UI.pages.length && !document.hidden && document.querySelector('.logo')) await logoPlay();
+    if (my === logoRun) logoIdle = setTimeout(loop, 700); };
+  logoIdle = setTimeout(loop, 2000); }
 logoIdleTick(); addEventListener('pointerdown', logoIdleTick, { passive: true });
 
 function viewHome(){
