@@ -1062,7 +1062,7 @@ window.Haptic = Haptic;
 /* ================= HOME ================= */
 /* ================= スタート画面のロゴのあそび =================
    起動アニメーションの最後（アイコン＋ARTORO＋「タップしてはじめる」）の画面で、2秒そのままにしておくと、
-   9種類のあそびがランダムな順番で次々にくり返される。ロゴをタップしてもひとつ起きる。「タップしてはじめる」で終わる */
+   8種類のあそびがランダムな順番で次々にくり返される。ロゴをタップしてもひとつ起きる。「タップしてはじめる」で終わる */
 const LOGO_COLS = ['#EC5D47', '#F6C45A', '#9CC832', '#629EF8', '#846EE3'];
 let logoBusy = false, logoBag = [];
 const logoParts = () => { const el = document.querySelector('.splash .sp-mid'); if (!el) return null;
@@ -1077,9 +1077,11 @@ const LOGO_PLAYS = {
     // 着地の衝撃で、まわりの文字が「ズンッ」と跳ね上がる（アイコンに近い文字ほど少し早く、大きく）
     ls.forEach((l, i) => ani(l, [{ transform: 'none', easing: 'cubic-bezier(.2,.9,.3,1)' }, { transform: `translateY(${-(14 - i * 1.2) * v}px)`, offset: .3, easing: 'cubic-bezier(.6,0,.9,.5)' },
       { transform: `translateY(0) scale(1.06,.9)`, offset: .62 }, { transform: `translateY(${-2.5 * v}px)`, offset: .8 }, { transform: 'none' }], { duration: 560, delay: 990 + i * 25 }));
+    // 消えるときは薄くならずに、そのまま画面の左のふちの外へ走り去る。戻りは画面の上の外から落ちてくる
+    const r = ic.getBoundingClientRect(), outX = -(r.right + 20), outY = -(r.bottom + 20);
     return ani(ic, [
-    { transform: 'none', opacity: 1 }, { transform: `translateX(${-28 * u}px) rotate(-20deg)`, opacity: 0, offset: .28 },
-    { transform: `translateY(${-90 * u}px)`, opacity: 0, offset: .3 }, { transform: `translateY(${-90 * u}px)`, opacity: 1, offset: .4, easing: 'cubic-bezier(.55,0,1,.45)' },
+    { transform: 'none', easing: 'cubic-bezier(.5,0,.9,.4)' }, { transform: `translateX(${outX}px) rotate(-25deg)`, offset: .28 },
+    { transform: `translateY(${outY}px)`, offset: .29 }, { transform: `translateY(${outY}px)`, offset: .36, easing: 'cubic-bezier(.55,0,1,.45)' },
     { transform: 'translateY(0) scale(1.15,.8)', offset: .66, easing: 'ease-out' }, { transform: `translateY(${-9 * u}px) scale(.95,1.05)`, offset: .8, easing: 'ease-in' },
     { transform: 'translateY(0) scale(1.05,.95)', offset: .92 }, { transform: 'none' }], { duration: 1500 }); },
   // ② 2つの O が、上と下に分かれてくるっと回りながら入れ替わる
@@ -1105,12 +1107,6 @@ const LOGO_PLAYS = {
   stretch: ({ w }) => { poko(0); poko(5, .25); const o = '0 50%';
     return ani(w, [{ transform: 'none', transformOrigin: o }, { transform: 'scaleX(1.3) scaleY(.85)', transformOrigin: o, offset: .35 }, { transform: 'scaleX(.88) scaleY(1.08)', transformOrigin: o, offset: .6 },
       { transform: 'scaleX(1.06)', transformOrigin: o, offset: .8 }, { transform: 'none', transformOrigin: o }], { duration: 900, easing: 'ease-out' }); },
-  // ⑧ 文字が並びかわって「ROTARO」になり、また「ARTORO」に戻る
-  anagram: ({ ls, v }) => { const to = [3, 0, 2, 1, 4, 5], x = ls.map(l => l.offsetLeft); poko(3); poko(3, 1.2);
-    return Promise.all(ls.map((l, i) => { const dx = x[to[i]] - x[i]; if (!dx) return ani(l, [{ transform: 'none' }, { transform: 'scale(1.12)', offset: .2 }, { transform: 'none', offset: .4 }, { transform: 'none' }], { duration: 2000 });
-      const up = (i % 2 ? 10 : -10) * v;
-      return ani(l, [{ transform: 'none' }, { transform: `translate(${dx / 2}px,${up}px)`, offset: .14 }, { transform: `translate(${dx}px,0)`, offset: .28 }, { transform: `translate(${dx}px,0)`, offset: .68 },
-        { transform: `translate(${dx / 2}px,${-up}px)`, offset: .82 }, { transform: 'none' }], { duration: 2000, easing: 'ease-in-out' }); })); },
   // ⑩ 虹の5色が、文字の上を左から右へ流れていく
   rainbow: ({ ls, col }) => { poko(4); return Promise.all(ls.map((l, i) => ani(l, [{ color: col, offset: 0 }, ...LOGO_COLS.map((c, k) => ({ color: c, offset: (k + 1) / 7 })), { color: col, offset: 1 }], { duration: 1300, delay: i * 90 }))); },
 };
