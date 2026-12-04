@@ -808,21 +808,6 @@ const Sound = (() => {
     poko: (t, n = 0) => { const m = [67,69,72,74,76,79][((n % 6) + 6) % 6], f = mtof(m);
       tone(seBus, { f: f * .62, t, dur: .07, glide: f, vol: .14, a: .002, dec: .11 }); tone(seBus, { f: f * 2, t, dur: .04, vol: .018, a: .001, dec: .04 }); },
     // 起動：5色の風車が半回転して広がり、逆回転で縮む（0.9秒＋1.0秒）。「ふぉぉん…しゅるる」と、広がりで高く、縮みで低く
-    // 起動の風車に合わせた音。広がり（0.9秒）は最初に一気に開いてゆっくりになるので「ぶわっ」と出てすっと引き、
-    // 縮み（1.0秒）はだんだん速く中心へ吸い込まれるので、音も高く大きくなっていき、吸い込まれた瞬間に止まる
-    splashSpin: t => { const T1 = .9, T2 = 1.0, end = t + T1 + T2;
-      const src = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), g = ctx.createGain(); src.buffer = noiseBuf; src.loop = true; bp.type = 'bandpass'; bp.Q.value = 1.4;
-      bp.frequency.setValueAtTime(250, t); bp.frequency.setTargetAtTime(1700, t, .18); bp.frequency.setValueAtTime(1500, t + T1); bp.frequency.exponentialRampToValueAtTime(4200, end);
-      g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.13, t + .1); g.gain.exponentialRampToValueAtTime(.025, t + T1);
-      g.gain.exponentialRampToValueAtTime(.15, end - .02); g.gain.linearRampToValueAtTime(0, end + .03);
-      src.connect(bp); bp.connect(g); g.connect(wet); src.start(t); src.stop(end + .1);
-      const o = ctx.createOscillator(), og = ctx.createGain(); o.type = 'sine';
-      o.frequency.setValueAtTime(170, t); o.frequency.setTargetAtTime(480, t, .2); o.frequency.setValueAtTime(330, t + T1); o.frequency.exponentialRampToValueAtTime(1300, end);
-      og.gain.setValueAtTime(.0001, t); og.gain.exponentialRampToValueAtTime(.05, t + .1); og.gain.exponentialRampToValueAtTime(.012, t + T1); og.gain.exponentialRampToValueAtTime(.05, end - .02); og.gain.linearRampToValueAtTime(0, end + .03);
-      o.connect(og); og.connect(wet); o.start(t); o.stop(end + .1); },
-    // 起動：5色の帯が「ぽぽぽぽぽん」とアイコンになる（帯が出る間隔0.08秒に合わせて5音上がり、最後にきらっと）
-    splashForm: t => { [72, 74, 76, 79, 81].forEach((m, k) => { const tt = t + k * .08; tone(wet, { f: mtof(m), t: tt, dur: .18, type: 'triangle', vol: .09, a: .003, dec: .22 }); tone(wet, { f: mtof(m) * 2, t: tt, dur: .08, vol: .02, a: .002, dec: .1 }); });
-      [84, 88, 91].forEach(m => tone(wet, { f: mtof(m), t: t + .45, dur: .9, vol: .035, a: .004, dec: .9 })); },
     whoosh:  t => noise(seBus, { t, dur: .5, vol: .12, type: 'bandpass', f: 250, f2: 3000, q: 1.5 }),
     rush:    t => { [0,4,7,12,16,19].forEach((k, n) => tone(seBus, { f: mtof(72 + k), t: t + n * .05, dur: .2, type: 'triangle', vol: .07, a: .003, dec: .2 })); noise(seBus, { t, dur: .7, vol: .1, type: 'bandpass', f: 300, f2: 5000 }); },
     // ガチャの虹：今どきのガチャ演出の定番の組み立て（溜め → 当たり → 余韻）
@@ -850,16 +835,9 @@ const Sound = (() => {
     lift:    t => tone(seBus, { f: 420, t, dur: .12, glide: 640, vol: .14, a: .003, dec: .12 }),
     drop:    t => tone(seBus, { f: 520, t, dur: .12, glide: 300, vol: .14, a: .003, dec: .12 }),
   };
-  // 起動画面用：まだ一度もタップされていなくても、ブラウザが音を許可していれば鳴らす（許可されていなければ何もしない）
-  // 起動画面用：まだ一度もタップされていなくても、ブラウザが音を許可していれば鳴らす（許可されていなければ何もしない）。
-  // at = 鳴らしたい時刻（performance.now() の時刻）。音が実際にスピーカーから出るまでの遅れを差し引いて、動きとぴったり合わせる
-  function seMaybe(name, at){ if (S.settings.se === false || !SE[name]) return; init(); if (!ctx) return;
-    const go = () => { if (ctx.state !== 'running') return; const lat = (ctx.outputLatency || 0) + (ctx.baseLatency || 0);
-      const d = (at - performance.now()) / 1000 - lat; SE[name](ctx.currentTime + Math.max(.005, d)); };
-    if (ctx.state === 'running') go(); else ctx.resume().then(go, () => {}); }
   function se(name, delay = 0, arg){ if (!ctx || !unlocked || S.settings.se === false || Date.now() < muteUntil || !SE[name]) return; SE[name](ctx.currentTime + .005 + delay, arg); }
   document.addEventListener('visibilitychange', () => { if (!ctx || !unlocked) return; document.hidden ? ctx.suspend() : ctx.resume(); });
-  return { unlock, bgm, se, seMaybe, applyVol, muteFor: ms => { muteUntil = Date.now() + ms; }, get current(){ return cur; }, get ready(){ return unlocked; } };
+  return { unlock, bgm, se, applyVol, muteFor: ms => { muteUntil = Date.now() + ms; }, get current(){ return cur; }, get ready(){ return unlocked; } };
 })();
 window.Sound = Sound;
 
@@ -2084,8 +2062,8 @@ function showSplash(){
     <button class="sp-start" type="button">タップしてはじめる</button>`;
   document.body.appendChild(el);
   let started = false;
-  const T0 = performance.now(); if (!reduced){ Sound.seMaybe('splashSpin', T0 + 250); Sound.seMaybe('splashForm', T0 + 2200); }   // 動きの時刻に合わせて、先に音を予約しておく
-  const next = () => { setTimeout(() => { el.classList.add('p2'); gather(el.querySelector('.sp-gather'), T0 + 250); }, 250);   // ② 集まる（ぐるんと回る音）
+  const T0 = performance.now();   // 風車はこの時刻を基準に動かす（起動中は音なし）
+  const next = () => { setTimeout(() => { el.classList.add('p2'); gather(el.querySelector('.sp-gather'), T0 + 250); }, 250);   // ② 集まる
     setTimeout(() => { el.classList.add('p3'); }, reduced ? 900 : 2200);                          // ③ アイコン
     setTimeout(() => el.classList.add('p4'), reduced ? 1100 : 3150);                          // ④ 文字
     setTimeout(() => { el.classList.add('p5'); idle(); }, reduced ? 1300 : 4350); };          // タップしてはじめる（ここから、2秒そのままだとロゴがあそびだす）
