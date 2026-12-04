@@ -1077,10 +1077,10 @@ const LOGO_PLAYS = {
     // 着地の衝撃で、まわりの文字が「ズンッ」と跳ね上がる（アイコンに近い文字ほど少し早く、大きく）
     ls.forEach((l, i) => ani(l, [{ transform: 'none', easing: 'cubic-bezier(.2,.9,.3,1)' }, { transform: `translateY(${-(14 - i * 1.2) * v}px)`, offset: .3, easing: 'cubic-bezier(.6,0,.9,.5)' },
       { transform: `translateY(0) scale(1.06,.9)`, offset: .62 }, { transform: `translateY(${-2.5 * v}px)`, offset: .8 }, { transform: 'none' }], { duration: 560, delay: 990 + i * 25 }));
-    // 消えるときは薄くならずに、そのまま画面の左のふちの外へ走り去る。戻りは画面の上の外から落ちてくる
+    // 消えるときは薄くならずに、傾けずにそのままの向きで、画面の左のふちの外へ走り去る。戻りは画面の上の外から落ちてくる
     const r = ic.getBoundingClientRect(), outX = -(r.right + 20), outY = -(r.bottom + 20);
     return ani(ic, [
-    { transform: 'none', easing: 'cubic-bezier(.5,0,.9,.4)' }, { transform: `translateX(${outX}px) rotate(-25deg)`, offset: .28 },
+    { transform: 'none', easing: 'cubic-bezier(.5,0,.9,.4)' }, { transform: `translateX(${outX}px)`, offset: .28 },
     { transform: `translateY(${outY}px)`, offset: .29 }, { transform: `translateY(${outY}px)`, offset: .36, easing: 'cubic-bezier(.55,0,1,.45)' },
     { transform: 'translateY(0) scale(1.15,.8)', offset: .66, easing: 'ease-out' }, { transform: `translateY(${-9 * u}px) scale(.95,1.05)`, offset: .8, easing: 'ease-in' },
     { transform: 'translateY(0) scale(1.05,.95)', offset: .92 }, { transform: 'none' }], { duration: 1500 }); },
