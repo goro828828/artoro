@@ -1080,7 +1080,8 @@ const LOGO_PLAYS = {
     // 消えるときは薄くならずに、傾けずにそのままの向きで、画面の左のふちの外へ走り去る。戻りは画面の上の外から落ちてくる
     const r = ic.getBoundingClientRect(), outX = -(r.right + 20), outY = -(r.bottom + 20);
     return ani(ic, [
-    { transform: 'none', easing: 'cubic-bezier(.5,0,.9,.4)' }, { transform: `translateX(${outX}px)`, offset: .28 },
+    { transform: 'none', easing: 'cubic-bezier(.5,0,.9,.4)' }, { transform: `translateX(${outX}px)`, offset: .28, easing: 'step-end' },   // 画面の外で一瞬で上へ移す（途中を通らせない）
+   
     { transform: `translateY(${outY}px)`, offset: .29 }, { transform: `translateY(${outY}px)`, offset: .36, easing: 'cubic-bezier(.55,0,1,.45)' },
     { transform: 'translateY(0) scale(1.15,.8)', offset: .66, easing: 'ease-out' }, { transform: `translateY(${-9 * u}px) scale(.95,1.05)`, offset: .8, easing: 'ease-in' },
     { transform: 'translateY(0) scale(1.05,.95)', offset: .92 }, { transform: 'none' }], { duration: 1500 }); },
