@@ -87,6 +87,15 @@ img{display:block}
 .shop-bal .coin{width:22px;height:22px}
 .coinbtn{display:inline-flex;align-items:center;gap:5px;padding:0 16px 0 8px}
 .coinbtn .coin{width:20px;height:20px}
+.deco{margin:16px 2px 0;display:grid;gap:10px}
+.deco-row{display:flex;align-items:center;gap:10px}
+.deco-row .dl{flex:none;width:30px;font-size:12px;font-weight:800;color:var(--muted)}
+.deco-row .dsw{display:flex;gap:10px;overflow-x:auto;padding:4px;scrollbar-width:none;flex:1}
+.deco-row .dsw::-webkit-scrollbar{display:none}
+.dsw button{flex:none;width:34px;height:34px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.1)}
+.dsw button[aria-pressed="true"]{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--ink)}
+.dsw .dshop{display:grid;place-items:center;background:var(--bg3);color:var(--ink);box-shadow:none}
+.dsw .dshop svg{width:18px;height:18px}
 .shop-yen{margin:2px 2px 0;display:flex;align-items:center;gap:8px}
 .shop-yen button{font-size:11.5px;font-weight:700;color:var(--blue);text-decoration:underline;text-underline-offset:2px}
 .coinrow{display:flex;align-items:center;gap:12px;padding:14px 2px;border-bottom:1px solid var(--line)}
@@ -1584,7 +1593,7 @@ function pageMuseum(P){
     title = `${a.name}の美術館`;
     ownerHTML = `<div class="wall-owner"><img src="${artistAv(a)}" alt=""><div><b>${esc(a.name)}</b><span>@${esc(a.handle)}・${works.length}作品</span></div>
       <button class="editbtn" style="margin-left:auto" data-act="follow" data-h="${esc(a.handle)}">${S.following.includes(a.handle) ? 'フォロー中' : 'フォロー'}</button></div>${pickHTML}`;
-  } else if (P.kind === 'mine'){ const al = S.albums.find(a => a.id === P.albumId) || S.albums[0]; P.albumId = al.id; works = albumWorks(al).map(w => ({ w, mine:true })); title = al.name; P._thumb = al.thumbId; }
+  } else if (P.kind === 'mine'){ const al = S.albums.find(a => a.id === P.albumId) || S.albums[0]; P.albumId = al.id; works = albumWorks(al).map(w => ({ w, mine:true })); title = al.name; P._thumb = al.thumbId; P._al = al; }
   else if (P.kind === 'place'){ works = coll().filter(c => c.source === 'pass' && c.place.name === P.place).map(c => ({ w:c.work, c })); title = P.place; }
   else { works = coll().filter(c => c.source === P.src && (UI.pfilter === 'all' || c.work.tags.includes(UI.pfilter))).map(c => ({ w:c.work, c })); title = '他人の作品'; }
   P._works = works;
@@ -1600,9 +1609,9 @@ function pageMuseum(P){
   else {
     const H = Math.min(Math.min(window.innerWidth, 480) * 1.15, 500); P._H = H;
     const { pos, total } = wallLayout([...works.map(o => o.w.aspect[0] / o.w.aspect[1]), ...(mine ? [ADD_AR] : [])], H);
-    body = `<div class="wall ${mine ? 'reorder' : ''}" id="wall" style="height:${H}px${mine && myWallBg().id !== 'plain' ? `;background:${myWallBg().bg}` : ''}"><div class="inner" style="width:${total}px">${works.map((o, i) => item(o, i, `left:${pos[i].left}px;top:${pos[i].top}px;width:${pos[i].w}px`)).join('')}${mine ? addTile(`left:${pos[works.length].left}px;top:${pos[works.length].top}px;width:${pos[works.length].w}px`) : ''}</div></div><div class="prog"><i id="progBar"></i></div>`;
+    body = `<div class="wall ${mine ? 'reorder' : ''}" id="wall" style="height:${H}px${mine && wallOf(P._al).id !== 'plain' ? `;background:${wallOf(P._al).bg}` : ''}"><div class="inner" style="width:${total}px">${works.map((o, i) => item(o, i, `left:${pos[i].left}px;top:${pos[i].top}px;width:${pos[i].w}px`)).join('')}${mine ? addTile(`left:${pos[works.length].left}px;top:${pos[works.length].top}px;width:${pos[works.length].w}px`) : ''}</div></div><div class="prog"><i id="progBar"></i></div>`;
   }
-  return shell(title, `${ownerHTML}${body}${P.kind === 'mine' ? `<p class="help">${grid ? '' : '作品を長押しして動かすと、並べ替えられます（サムネは左上に固定）。'}点線の＋から、この展示室に作品を追加できます。${P.albumId === passAlbum().id ? '「サムネ」のタグが付いた作品が、すれ違った相手に届きます。' : 'マイページでハートを付けると、この展示室がすれ違いで見せる美術館になります。'}</p>` : `<p class="help">${hint}</p>`}`, right);
+  return shell(title, `${ownerHTML}${body}${P.kind === 'mine' ? `${decoHTML(P._al)}<p class="help">${grid ? '' : '作品を長押しして動かすと、並べ替えられます（サムネは左上に固定）。'}点線の＋から、この展示室に作品を追加できます。${P.albumId === passAlbum().id ? '「サムネ」のタグが付いた作品が、すれ違った相手に届きます。' : 'マイページでハートを付けると、この展示室がすれ違いで見せる美術館になります。'}</p>` : `<p class="help">${hint}</p>`}`, right);
 }
 // 壁の2段ずらしの配置（作品の縦横比の並びから位置を決める）
 const ADD_AR = .77;
@@ -1791,7 +1800,15 @@ const shopState = () => (S.shop ||= { owned: ['black', 'plain'], frame: 'black',
 // 使っている額縁の色を、アプリ中の額縁（#fgrad）に反映する
 function applyFrameColor(){ const f = SHOP_FRAMES.find(x => x.id === shopState().frame) || SHOP_FRAMES[0];
   document.querySelectorAll('#fgrad stop').forEach((st, k) => st.setAttribute('stop-color', f.c[k])); }
-const myWallBg = () => (SHOP_WALLS.find(x => x.id === shopState().wall) || SHOP_WALLS[0]);
+// 壁は展示室（タブ）ごとに選べる。まだ選んでいない展示室は、前に使っていた壁（なければ白）
+const wallOf = al => SHOP_WALLS.find(x => x.id === (al?.wall || shopState().wall)) || SHOP_WALLS[0];
+const myWallBg = () => wallOf(passAlbum());
+const swBg = x => x.c ? `linear-gradient(135deg,${x.c[0]},${x.c[1]} 45%,${x.c[2]} 70%,${x.c[3]})` : x.bg;
+// マイ美術館の下に出す飾りつけ：持っている壁と額縁から選ぶ（壁はこの展示室だけ、額縁はアプリ全体）
+function decoHTML(al){ const st = shopState(), w = wallOf(al);
+  const shop = tab => `<button class="dshop" data-dshop="${tab}" aria-label="ショップで${tab === 'wall' ? '壁' : '額縁'}を探す">${I.bag}</button>`;
+  return `<div class="deco"><div class="deco-row"><span class="dl">壁</span><div class="dsw" role="group" aria-label="この展示室の壁">${SHOP_WALLS.filter(x => st.owned.includes(x.id)).map(x => `<button style="background:${x.bg}" aria-pressed="${x.id === w.id}" data-dwall="${x.id}" aria-label="壁：${x.name}"></button>`).join('')}${shop('wall')}</div></div>
+    <div class="deco-row"><span class="dl">額縁</span><div class="dsw" role="group" aria-label="額縁">${SHOP_FRAMES.filter(x => st.owned.includes(x.id)).map(x => `<button style="background:${swBg(x)}" aria-pressed="${x.id === st.frame}" data-dframe="${x.id}" aria-label="額縁：${x.name}"></button>`).join('')}${shop('frame')}</div></div></div>`; }
 function pageShop(){
   rollDay(); const st = shopState(), tab = UI.shopTab || 'frame', sel = UI.shopSel || (UI.shopSel = { frame: st.frame, wall: st.wall });
   const w = S.collection[0]?.work || S.myWorks[0];
@@ -1805,14 +1822,15 @@ function pageShop(){
   } else {
     const list = tab === 'frame' ? SHOP_FRAMES : SHOP_WALLS, it = list.find(x => x.id === sel[tab]) || list[0];
     const wall = tab === 'wall' ? it : myWallBg(), fid = tab === 'frame' ? it.id : st.frame;
-    const own = st.owned.includes(it.id), using = st[tab] === it.id;
+    const own = st.owned.includes(it.id), using = tab === 'frame' && st.frame === it.id;
     const act = using ? '<button class="editbtn" data-sact="none">使用中</button>'
+      : own && tab === 'wall' ? '<button class="pbtn blue" data-act="openMine">マイ美術館で飾る</button>'
       : own ? `<button class="pbtn blue" data-sact="use" data-sid="${it.id}">使う</button>`
       : `<button class="pbtn red coinbtn" data-sact="buy" data-sid="${it.id}">${I.coin}${it.coin}で交換</button>`;
     body = `<div class="shop-stage${wall.dark ? ' dark' : ''}" style="background:${wall.bg}">${framed(fid)}</div>
       <div class="shop-info"><div class="nm"><b>${it.name}</b><small>${it.sub}</small></div>${act}</div>
       ${own ? '' : `<p class="help shop-yen">¥${it.yen}でも購入できます <button data-syen="${it.name}">お金で購入</button></p>`}
-      <div class="swatches">${list.map(x => `<button class="swatch" aria-pressed="${x.id === it.id}" data-ssel="${x.id}"><i style="background:${x.c ? `linear-gradient(135deg,${x.c[0]},${x.c[1]} 45%,${x.c[2]} 70%,${x.c[3]})` : x.bg}"></i>${x.name}<em>${st[tab] === x.id ? '使用中' : st.owned.includes(x.id) ? '手に入れた' : `${x.coin}枚`}</em></button>`).join('')}</div>`;
+      <div class="swatches">${list.map(x => `<button class="swatch" aria-pressed="${x.id === it.id}" data-ssel="${x.id}"><i style="background:${swBg(x)}"></i>${x.name}<em>${tab === 'frame' && st.frame === x.id ? '使用中' : st.owned.includes(x.id) ? '手に入れた' : `${x.coin}枚`}</em></button>`).join('')}</div>`;
   }
   return shell('ショップ', `${defs}${tabs}${body}<p class="help" style="margin:22px 2px 28px">お金での購入はデモ版のためできません。作品コインでの交換はためせます。</p>`);
 }
@@ -1820,7 +1838,9 @@ function shopAct(act, id){
   const st = shopState(), tab = UI.shopTab || 'frame', it = (tab === 'frame' ? SHOP_FRAMES : SHOP_WALLS).find(x => x.id === id); if (!it) return;
   if (act === 'buy'){ rollDay();
     if (S.coins.n < it.coin){ toast(`作品コインが足りません（あと${it.coin - S.coins.n}枚）`); Sound.se('cancel'); return; }
-    S.coins.n -= it.coin; st.owned.push(it.id); toast(`「${it.name}」を手に入れました`); Sound.se('confirm'); }
+    S.coins.n -= it.coin; st.owned.push(it.id); Sound.se('confirm');
+    if (tab === 'wall'){ toast(`「${it.name}」を手に入れました。マイ美術館の展示室ごとに選べます`); save(); renderPage(true); return; }
+    toast(`「${it.name}」を手に入れました`); }
   st[tab] = it.id; if (tab === 'frame') applyFrameColor(); if (act === 'use') toast(`「${it.name}」を使っています`);
   save(); renderPage(true);
 }
@@ -1969,6 +1989,9 @@ document.addEventListener('click', e => {
   if (d.stab){ UI.shopTab = d.stab; renderPage(true); return; }
   if (d.ssel){ UI.shopSel[UI.shopTab || 'frame'] = d.ssel; renderPage(true); return; }
   if (d.sact){ if (d.sact !== 'none') shopAct(d.sact, d.sid); return; }
+  if (d.dwall){ const P = topPage(), al = S.albums.find(a => a.id === P?.albumId); if (al){ al.wall = d.dwall; save(); Sound.se('tap'); renderPage(true); } return; }
+  if (d.dframe){ shopState().frame = d.dframe; applyFrameColor(); save(); Sound.se('tap'); renderPage(true); return; }
+  if (d.dshop){ UI.shopTab = d.dshop; UI.shopSel = null; push({ type:'shop' }); return; }
   if (d.syen){ toast(`デモ版のため、お金での購入はできません`); return; }
   if (d.bgmprev){ UI.bgmPreview = d.bgmprev; renderPage(true); return; }
   if (d.homebgm){ S.settings.homeBgm = d.homebgm; save(); UI.bgmPreview = 'home'; renderPage(true); return; }   // 選んだらその曲をすぐ試聴
