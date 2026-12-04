@@ -1354,11 +1354,17 @@ function staticMap(el, p, map){
   m.on('dragend', () => setTimeout(() => delete map.dataset.justDragged, 80));
   if (UI.selPin && m._pins[UI.selPin]) focusPin(UI.selPin, false);
 }
-// 選んだピンに近づく。ピンが下のカードに隠れないよう、少し上に寄せて止める
+// 選んだピンに近づく。作品の足元の点が、下の説明カードのすぐ上にくるように止める（作品と説明を離さない）
+function pinOffsetY(m, mk){
+  const H = m.getContainer().clientHeight, card = $('#map .mcard')?.offsetHeight || 0;
+  const pinH = (mk.getElement?.()?.querySelector('.pin')?.offsetHeight || 100) * 1.6;   // 選ぶと1.6倍になる
+  const y = Math.max(pinH + 12, H - 12 - card - 26);   // カードの上26pxに点を置く。作品の上が切れるときだけ下げる
+  return y - H / 2;
+}
 function focusPin(id, animate = true){
-  const m = LM, mk = m?._pins[id]; if (!mk) return; const z = 18;
-  if (m._kind === 'ml'){ const h = m.getContainer().clientHeight; m[animate && !reduced ? 'flyTo' : 'jumpTo']({ center:mk.getLngLat(), zoom:z, offset:[0, -h * .2], duration:600 }); return; }
-  const pt = m.project(mk.getLatLng(), z).add([0, m.getSize().y * .2]); const c = m.unproject(pt, z);
+  const m = LM, mk = m?._pins[id]; if (!mk) return; const z = 18, oy = pinOffsetY(m, mk);
+  if (m._kind === 'ml'){ m[animate && !reduced ? 'flyTo' : 'jumpTo']({ center:mk.getLngLat(), zoom:z, offset:[0, oy], duration:600 }); return; }
+  const pt = m.project(mk.getLatLng(), z).add([0, -oy]); const c = m.unproject(pt, z);
   animate && !reduced ? m.flyTo(c, z, { duration:.6 }) : m.setView(c, z, { animate:false });
 }
 function mapHome(){
