@@ -66,26 +66,25 @@ img{display:block}
 .chead .r{justify-self:end}
 .chead .l{justify-self:start}
 /* ---------- ショップ ---------- */
-.shop-hero{margin-top:6px;border-radius:18px;padding:16px 18px;background:linear-gradient(120deg,#FFF4DC,#FDE7E2 55%,#E6F0FE);display:flex;align-items:center;gap:14px}
-.shop-hero b{display:block;font-size:16px}
-.shop-hero span{font-size:12px;color:#666}
-.shop-hero .ic{width:46px;height:46px;border-radius:14px;background:#fff;display:grid;place-items:center;color:var(--coral);flex:none}
-.shop-hero .ic svg{width:26px;height:26px}
-.shop-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:8px}
-.shop-item{display:flex;flex-direction:column;text-align:left;border:1px solid var(--line);border-radius:16px;padding:10px;background:#fff}
-.shop-item .pv{aspect-ratio:1;border-radius:11px;background:var(--bg2);display:grid;place-items:center;overflow:hidden;margin-bottom:8px}
-.shop-item b{font-size:13px;line-height:1.35}
-.shop-item small{font-size:11px;color:var(--muted);line-height:1.4;margin-top:2px}
-.shop-item .price{margin-top:auto;padding-top:8px;display:flex;align-items:center;justify-content:space-between;font-family:var(--f-latin);font-weight:700;font-size:15px}
-.shop-item .price i{font-style:normal;font-family:var(--f-jp);font-size:11px;font-weight:700;color:#fff;background:var(--coral);border-radius:999px;padding:3px 10px}
-.shop-item .price i.own{background:var(--bg3);color:#777}
-.shop-item .tag{align-self:flex-start;font-size:10px;font-weight:700;color:#fff;background:var(--blue);border-radius:999px;padding:1px 8px;margin-bottom:4px}
-.pv-frame{width:72%;aspect-ratio:3/4;border-radius:4px;padding:9%;box-shadow:0 4px 8px rgba(0,0,0,.18)}
-.pv-frame img{width:100%;height:100%;object-fit:cover;border-radius:1px}
-.pv-wall{width:100%;height:100%;display:grid;place-items:center}
-.pv-wall span{width:34%;aspect-ratio:3/4;background:#fff;border:4px solid #2a2a2a;box-shadow:0 3px 6px rgba(0,0,0,.25)}
-.pv-coin{display:flex;align-items:center;gap:4px;font-family:var(--f-latin);font-weight:700;font-size:22px;color:#444}
-.pv-coin .coin{width:34px;height:34px}
+.shop-stage{margin-top:12px;border-radius:14px;height:300px;display:grid;place-items:center;transition:background .35s;box-shadow:inset 0 -26px 30px -24px rgba(0,0,0,.12)}
+.shop-stage .frame{width:44%}
+.shop-stage.dark{box-shadow:inset 0 -26px 30px -24px rgba(0,0,0,.4)}
+.shop-info{display:flex;align-items:center;gap:12px;padding:14px 2px 4px}
+.shop-info .nm{flex:1;min-width:0}
+.shop-info b{display:block;font-size:15px}
+.shop-info small{display:block;font-size:12px;color:var(--muted)}
+.shop-info .yen{font-family:var(--f-latin);font-weight:600;font-size:17px;margin-right:2px}
+.swatches{display:flex;gap:14px;overflow-x:auto;padding:12px 2px 4px;scrollbar-width:none}
+.swatches::-webkit-scrollbar{display:none}
+.swatch{flex:none;display:grid;justify-items:center;align-content:start;gap:5px;font-size:10.5px;font-weight:700;color:#777;min-width:54px;white-space:nowrap;line-height:1.2}
+.swatch i{width:46px;height:46px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+.swatch[aria-pressed="true"]{color:var(--ink)}
+.swatch[aria-pressed="true"] i{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--ink)}
+.swatch em{font-style:normal;font-size:9.5px;color:var(--muted);font-weight:600}
+.coinrow{display:flex;align-items:center;gap:12px;padding:14px 2px;border-bottom:1px solid var(--line)}
+.coinrow .coin{width:30px;height:30px}
+.coinrow b{flex:1;font-size:14px}
+.coinrow .yen{font-family:var(--f-latin);font-weight:600;font-size:16px}
 .back{display:inline-flex;align-items:center;gap:2px;font-size:13px;color:#444;height:40px}
 .back svg{width:18px;height:18px}
 .chead.shadow{box-shadow:0 2px 8px rgba(0,0,0,.06)}
@@ -1756,32 +1755,41 @@ function bgmName0(){
   return { home:'home', gacha:'gacha', me:'museum', settings:'settings' }[UI.tab];
 }
 /* ================= ショップ =================
-   ホーム左上のカバンから開く。額縁・美術館の壁・作品コインを並べる（デモ版なので、実際の購入はしない） */
-const SHOP = [
-  ['額縁', '作品にかける額縁を着せ替えられます', [
-    { id: 'f-black', name: 'ブラックの額縁', sub: 'いま使っている標準の額縁', price: 0, own: true, pv: 'linear-gradient(135deg,#3a3a3a,#111 60%,#444)' },
-    { id: 'f-gold', name: 'ゴールドの額縁', sub: '美術館らしい金の装飾', price: 160, tag: '人気', pv: 'linear-gradient(135deg,#F7DE8B,#B8892E 45%,#F3D27A 70%,#8C6418)' },
-    { id: 'f-wood', name: '白木の額縁', sub: 'あたたかい木の色', price: 120, pv: 'repeating-linear-gradient(100deg,#E9CFA4 0 6px,#DDBE8C 6px 9px,#E6C99A 9px 15px)' },
-    { id: 'f-neon', name: 'ネオンの額縁', sub: '夜に映える光る縁', price: 200, tag: 'NEW', pv: 'linear-gradient(135deg,#FF5A8A,#8A72EC 50%,#4AD9F5)' }]],
-  ['美術館の壁', 'マイ美術館の壁紙を変えられます', [
-    { id: 'w-white', name: 'しっくいの白壁', sub: 'いまの壁', price: 0, own: true, wall: '#F4F2EE' },
-    { id: 'w-brick', name: 'レンガの壁', sub: 'ギャラリーカフェの雰囲気', price: 120, wall: 'repeating-linear-gradient(0deg,#B4553E 0 14px,#E8D9CC 14px 16px)' },
-    { id: 'w-night', name: '夜空の壁', sub: '星がまたたく夜の展示室', price: 160, tag: 'NEW', wall: 'radial-gradient(circle at 30% 30%,#fff 0 1px,transparent 2px) 0 0/22px 22px,radial-gradient(circle at 70% 60%,#fff 0 1px,transparent 2px) 0 0/30px 30px,#1E2448' },
-    { id: 'w-green', name: 'グリーンの壁', sub: '落ち着いた深い緑', price: 120, wall: '#2F5D50' }]],
-  ['作品コイン', 'ガチャを回せる回数を増やせます', [
-    { id: 'c-50', name: '作品コイン 50枚', sub: '今日のガチャに追加', price: 120, coin: 50 },
-    { id: 'c-150', name: '作品コイン 150枚', sub: '少しおトク', price: 300, coin: 150, tag: 'おトク' }]],
+   ホーム・ガチャ・マイページの左上のカバンから開く。額縁と美術館の壁は、自分の作品に当てて試着しながら選べる。
+   デモ版なので、実際の購入はしない */
+const SHOP_FRAMES = [   // 額縁の色（今の黒い額縁と同じ形で、グラデーションの色だけ変える）
+  { id: 'black', name: 'ブラック', sub: '今使っている額縁', own: true, c: ['#4b4b4b', '#1b1b1b', '#2e2e2e', '#0e0e0e'] },
+  { id: 'gold', name: 'ゴールド', sub: '金箔を重ねたような、つやのある額縁', price: 160, c: ['#F3D98C', '#B8862B', '#E6C46D', '#7A5512'] },
+  { id: 'silver', name: 'シルバー', sub: '写真やモノクロの作品に合う銀の額縁', price: 160, c: ['#F2F2F2', '#9E9E9E', '#D8D8D8', '#6A6A6A'] },
+  { id: 'wood', name: 'ウォルナット', sub: '木目のあたたかい額縁', price: 120, c: ['#C99A63', '#8A5A2E', '#B4824C', '#5E3B1C'] },
+  { id: 'white', name: 'ホワイト', sub: '作品の色をじゃましない白い額縁', price: 120, c: ['#FFFFFF', '#DCD7CE', '#F1EEE7', '#BFB8AC'] },
 ];
+const SHOP_WALLS = [
+  { id: 'plain', name: 'ホワイト', sub: '今使っている壁', own: true, bg: '#F7F6F3' },
+  { id: 'linen', name: 'リネン', sub: '生成りの布のような、やわらかい壁', price: 100, bg: '#EDE4D3' },
+  { id: 'concrete', name: 'コンクリート', sub: 'ギャラリーのような打ちっぱなし', price: 100, bg: '#D5D4D0' },
+  { id: 'green', name: 'ディープグリーン', sub: '昔の美術館の展示室のような深い緑', price: 120, bg: '#2F4C42', dark: true },
+  { id: 'navy', name: 'ネイビー', sub: '額縁の金や白が映える濃い紺', price: 120, bg: '#22304A', dark: true },
+];
+const SHOP_COINS = [{ id: 'c50', n: 50, price: 120 }, { id: 'c150', n: 150, price: 300 }];
 function pageShop(){
-  const art = (S.collection[0]?.work) || null;
-  const pv = it => it.coin ? `<div class="pv-coin">${I.coin}×${it.coin}</div>`
-    : it.wall ? `<div class="pv-wall" style="background:${it.wall}"><span></span></div>`
-    : `<div class="pv-frame" style="background:${it.pv}">${art ? `<img src="${src(art)}" alt="">` : ''}</div>`;
-  const card = it => `<button class="shop-item" data-shop="${it.id}">${it.tag ? `<span class="tag">${it.tag}</span>` : ''}<div class="pv">${pv(it)}</div><b>${it.name}</b><small>${it.sub}</small>
-    <span class="price">${it.own ? '' : `¥${it.price}`}<i class="${it.own ? 'own' : ''}">${it.own ? '使用中' : '購入'}</i></span></button>`;
-  return shell('ショップ', `<div class="shop-hero"><span class="ic">${I.bag}</span><div><b>ARTORO ショップ</b><span>額縁や美術館の壁を着せ替えて、自分だけの展示に。</span></div></div>
-    ${SHOP.map(([h, sub, items]) => `<div class="sgroup"><h3>${h}</h3><p class="help" style="margin:0 2px 4px">${sub}</p><div class="shop-grid">${items.map(card).join('')}</div></div>`).join('')}
-    <p class="help" style="margin:18px 2px 24px">デモ版のため、実際の購入はできません。</p>`);
+  const tab = UI.shopTab || 'frame', sel = UI.shopSel || (UI.shopSel = { frame: 'gold', wall: 'green' });
+  const w = S.collection[0]?.work || S.myWorks[0];
+  const defs = `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${SHOP_FRAMES.map(f => `<linearGradient id="fg-${f.id}" x1="0" y1="0" x2="1" y2="1">${f.c.map((c, k) => `<stop offset="${[0, .45, .7, 1][k]}" stop-color="${c}"/>`).join('')}</linearGradient>`).join('')}</defs></svg>`;
+  const framed = id => w ? frame(w).replaceAll('url(#fgrad)', `url(#fg-${id})`) : '';
+  const tabs = `<div class="chips" role="tablist">${[['frame', '額縁'], ['wall', '美術館の壁'], ['coin', '作品コイン']].map(([k, l]) => `<button role="tab" aria-pressed="${tab === k}" data-stab="${k}">${l}</button>`).join('')}</div>`;
+  const buy = it => it.own ? '<button class="editbtn" data-sbuy="own">使用中</button>' : `<span class="yen">¥${it.price}</span><button class="pbtn red" data-sbuy="${it.name}">購入する</button>`;
+  let body = '';
+  if (tab === 'coin'){
+    body = `<p class="help" style="margin-top:14px">毎日100枚配られる作品コインに、その日だけ追加できます。</p>${SHOP_COINS.map(c => `<div class="coinrow">${I.coin}<b>作品コイン ${c.n}枚</b><span class="yen">¥${c.price}</span><button class="pbtn red" data-sbuy="作品コイン ${c.n}枚">購入する</button></div>`).join('')}`;
+  } else {
+    const list = tab === 'frame' ? SHOP_FRAMES : SHOP_WALLS, it = list.find(x => x.id === sel[tab]) || list[0];
+    const wall = tab === 'wall' ? it : SHOP_WALLS[0], fid = tab === 'frame' ? it.id : 'black';
+    body = `<div class="shop-stage${wall.dark ? ' dark' : ''}" style="background:${wall.bg}">${framed(fid)}</div>
+      <div class="shop-info"><div class="nm"><b>${it.name}</b><small>${it.sub}</small></div>${buy(it)}</div>
+      <div class="swatches">${list.map(x => `<button class="swatch" aria-pressed="${x.id === it.id}" data-ssel="${x.id}"><i style="background:${x.c ? `linear-gradient(135deg,${x.c[0]},${x.c[1]} 45%,${x.c[2]} 70%,${x.c[3]})` : x.bg}"></i>${x.name}${x.own ? '<em>使用中</em>' : ''}</button>`).join('')}</div>`;
+  }
+  return shell('ショップ', `${defs}${tabs}${body}<p class="help" style="margin:22px 2px 28px">デモ版のため、実際の購入はできません。</p>`);
 }
 function renderPage(keep){
   const P = topPage(); const host = $('#pages');
@@ -1925,7 +1933,9 @@ document.addEventListener('click', e => {
   if (d.wi !== undefined){ const x = P._works[+d.wi]; if (x.mine) openWorkForm(x.w); else push({ type:'detail', w: x.w, c: x.c || null, from: P.kind === 'artist' ? 'artist' : 'coll', enc: P.kind === 'artist' ? P._enc : null }); return; }
   if (d.ptab){ UI.ptab = d.ptab; render(); return; }
   if (d.pf){ UI.pfilter = d.pf; render(); return; }
-  if (d.shop){ const it = SHOP.flatMap(x => x[2]).find(x => x.id === d.shop); toast(it.own ? `「${it.name}」を使っています` : `デモ版のため「${it.name}」は購入できません`); return; }
+  if (d.stab){ UI.shopTab = d.stab; renderPage(true); return; }
+  if (d.ssel){ UI.shopSel[UI.shopTab || 'frame'] = d.ssel; renderPage(true); return; }
+  if (d.sbuy){ toast(d.sbuy === 'own' ? '今使っているものです' : `デモ版のため「${d.sbuy}」は購入できません`); return; }
   if (d.bgmprev){ UI.bgmPreview = d.bgmprev; renderPage(true); return; }
   if (d.homebgm){ S.settings.homeBgm = d.homebgm; save(); UI.bgmPreview = 'home'; renderPage(true); return; }   // 選んだらその曲をすぐ試聴
   if (d.limit){ S.settings.dailyLimit = +d.limit; save(); renderPage(true); return; }
@@ -1939,7 +1949,7 @@ document.addEventListener('click', e => {
     case 'mode': if (b.dataset.skip) break; switchMode(); break;
     case 'simulate': simulatePass(); break;
     case 'mapHome': zoomOutMap(); break;
-    case 'shop': push({ type:'shop' }); break;
+    case 'shop': UI.shopTab = 'frame'; UI.shopSel = null; push({ type:'shop' }); break;
     case 'notifs': S.notifications.forEach(n => n.read = true); save(); push({ type:'settings', page:'notifs' }); break;
     case 'catPrev': setCat(UI.cat - 1); break;
     case 'catNext': setCat(UI.cat + 1); break;
