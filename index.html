@@ -1611,6 +1611,7 @@ function pageMuseum(P){
     const { pos, total } = wallLayout([...works.map(o => o.w.aspect[0] / o.w.aspect[1]), ...(mine ? [ADD_AR] : [])], H);
     body = `<div class="wall ${mine ? 'reorder' : ''}" id="wall" style="height:${H}px${mine && wallOf(P._al).id !== 'plain' ? `;background:${wallOf(P._al).bg}` : ''}"><div class="inner" style="width:${total}px">${works.map((o, i) => item(o, i, `left:${pos[i].left}px;top:${pos[i].top}px;width:${pos[i].w}px`)).join('')}${mine ? addTile(`left:${pos[works.length].left}px;top:${pos[works.length].top}px;width:${pos[works.length].w}px`) : ''}</div></div><div class="prog"><i id="progBar"></i></div>`;
   }
+  if (mine) body = frameDefs() + body.replaceAll('url(#fgrad)', `url(#fg-${frameOf(P._al)})`);
   return shell(title, `${ownerHTML}${body}${P.kind === 'mine' ? `${decoHTML(P._al)}<p class="help">${grid ? '' : '作品を長押しして動かすと、並べ替えられます（サムネは左上に固定）。'}点線の＋から、この展示室に作品を追加できます。${P.albumId === passAlbum().id ? '「サムネ」のタグが付いた作品が、すれ違った相手に届きます。' : 'マイページでハートを付けると、この展示室がすれ違いで見せる美術館になります。'}</p>` : `<p class="help">${hint}</p>`}`, right);
 }
 // 壁の2段ずらしの配置（作品の縦横比の並びから位置を決める）
@@ -1803,16 +1804,19 @@ function applyFrameColor(){ const f = SHOP_FRAMES.find(x => x.id === shopState()
 // 壁は展示室（タブ）ごとに選べる。まだ選んでいない展示室は、前に使っていた壁（なければ白）
 const wallOf = al => SHOP_WALLS.find(x => x.id === (al?.wall || shopState().wall)) || SHOP_WALLS[0];
 const myWallBg = () => wallOf(passAlbum());
+const frameDefs = () => `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${SHOP_FRAMES.map(f => `<linearGradient id="fg-${f.id}" x1="0" y1="0" x2="1" y2="1">${f.c.map((c, k) => `<stop offset="${[0, .45, .7, 1][k]}" stop-color="${c}"/>`).join('')}</linearGradient>`).join('')}</defs></svg>`;
+// 額縁も展示室ごと。まだ選んでいない展示室は、ショップで「使う」にした額縁（アプリ全体の額縁）
+const frameOf = al => (al?.frame && shopState().owned.includes(al.frame) ? al.frame : shopState().frame);
 const swBg = x => x.c ? `linear-gradient(135deg,${x.c[0]},${x.c[1]} 45%,${x.c[2]} 70%,${x.c[3]})` : x.bg;
-// マイ美術館の下に出す飾りつけ：持っている壁と額縁から選ぶ（壁はこの展示室だけ、額縁はアプリ全体）
+// マイ美術館の下に出す飾りつけ：持っている壁と額縁から、この展示室のぶんを選ぶ
 function decoHTML(al){ const st = shopState(), w = wallOf(al);
   const shop = tab => `<button class="dshop" data-dshop="${tab}" aria-label="ショップで${tab === 'wall' ? '壁' : '額縁'}を探す">${I.bag}</button>`;
   return `<div class="deco"><div class="deco-row"><span class="dl">壁</span><div class="dsw" role="group" aria-label="この展示室の壁">${SHOP_WALLS.filter(x => st.owned.includes(x.id)).map(x => `<button style="background:${x.bg}" aria-pressed="${x.id === w.id}" data-dwall="${x.id}" aria-label="壁：${x.name}"></button>`).join('')}${shop('wall')}</div></div>
-    <div class="deco-row"><span class="dl">額縁</span><div class="dsw" role="group" aria-label="額縁">${SHOP_FRAMES.filter(x => st.owned.includes(x.id)).map(x => `<button style="background:${swBg(x)}" aria-pressed="${x.id === st.frame}" data-dframe="${x.id}" aria-label="額縁：${x.name}"></button>`).join('')}${shop('frame')}</div></div></div>`; }
+    <div class="deco-row"><span class="dl">額縁</span><div class="dsw" role="group" aria-label="この展示室の額縁">${SHOP_FRAMES.filter(x => st.owned.includes(x.id)).map(x => `<button style="background:${swBg(x)}" aria-pressed="${x.id === frameOf(al)}" data-dframe="${x.id}" aria-label="額縁：${x.name}"></button>`).join('')}${shop('frame')}</div></div></div>`; }
 function pageShop(){
   rollDay(); const st = shopState(), tab = UI.shopTab || 'frame', sel = UI.shopSel || (UI.shopSel = { frame: st.frame, wall: st.wall });
   const w = S.collection[0]?.work || S.myWorks[0];
-  const defs = `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${SHOP_FRAMES.map(f => `<linearGradient id="fg-${f.id}" x1="0" y1="0" x2="1" y2="1">${f.c.map((c, k) => `<stop offset="${[0, .45, .7, 1][k]}" stop-color="${c}"/>`).join('')}</linearGradient>`).join('')}</defs></svg>`;
+  const defs = frameDefs();
   const framed = id => w ? frame(w).replaceAll('url(#fgrad)', `url(#fg-${id})`) : '';
   const tabs = `<div class="shop-top"><div class="chips" role="tablist">${[['frame', '額縁'], ['wall', '美術館の壁'], ['coin', '作品コイン']].map(([k, l]) => `<button role="tab" aria-pressed="${tab === k}" data-stab="${k}">${l}</button>`).join('')}</div>
     <span class="shop-bal" aria-label="作品コイン ${S.coins.n}枚">${I.coin}${S.coins.n}</span></div>`;
@@ -1990,7 +1994,7 @@ document.addEventListener('click', e => {
   if (d.ssel){ UI.shopSel[UI.shopTab || 'frame'] = d.ssel; renderPage(true); return; }
   if (d.sact){ if (d.sact !== 'none') shopAct(d.sact, d.sid); return; }
   if (d.dwall){ const P = topPage(), al = S.albums.find(a => a.id === P?.albumId); if (al){ al.wall = d.dwall; save(); Sound.se('tap'); renderPage(true); } return; }
-  if (d.dframe){ shopState().frame = d.dframe; applyFrameColor(); save(); Sound.se('tap'); renderPage(true); return; }
+  if (d.dframe){ const P = topPage(), al = S.albums.find(a => a.id === P?.albumId); if (al){ al.frame = d.dframe; save(); Sound.se('tap'); renderPage(true); } return; }
   if (d.dshop){ UI.shopTab = d.dshop; UI.shopSel = null; push({ type:'shop' }); return; }
   if (d.syen){ toast(`デモ版のため、お金での購入はできません`); return; }
   if (d.bgmprev){ UI.bgmPreview = d.bgmprev; renderPage(true); return; }
