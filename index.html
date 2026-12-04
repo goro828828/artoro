@@ -417,6 +417,12 @@ body.wo .home .hsub .mode{z-index:96}
 .radio[aria-checked="true"] .o{border-color:var(--coral)}
 .radio[aria-checked="true"] .o::after{content:"";width:10px;height:10px;border-radius:50%;background:var(--coral)}
 .help{font-size:12px;color:var(--muted);margin:10px 2px 0}
+.howto{margin:14px 2px 0}
+.howto summary{list-style:none;display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;color:var(--muted);cursor:pointer;padding:6px 0}
+.howto summary::-webkit-details-marker{display:none}
+.howto summary svg{width:16px;height:16px}
+.howto[open] summary{color:var(--ink)}
+.howto .help{margin-top:2px}
 .range{width:100%;accent-color:var(--coral);margin:6px 0}
 .chips{display:flex;flex-wrap:wrap;gap:6px;padding-top:6px}
 .chips button{height:28px;padding:0 12px;border-radius:14px;background:var(--bg2);font-size:12px;font-weight:700;color:#666}
@@ -1612,7 +1618,7 @@ function pageMuseum(P){
     body = `<div class="wall ${mine ? 'reorder' : ''}" id="wall" style="height:${H}px${mine && wallOf(P._al).id !== 'plain' ? `;background:${wallOf(P._al).bg}` : ''}"><div class="inner" style="width:${total}px">${works.map((o, i) => item(o, i, `left:${pos[i].left}px;top:${pos[i].top}px;width:${pos[i].w}px`)).join('')}${mine ? addTile(`left:${pos[works.length].left}px;top:${pos[works.length].top}px;width:${pos[works.length].w}px`) : ''}</div></div><div class="prog"><i id="progBar"></i></div>`;
   }
   if (mine) body = frameDefs() + body.replaceAll('url(#fgrad)', `url(#fg-${frameOf(P._al)})`);
-  return shell(title, `${ownerHTML}${body}${P.kind === 'mine' ? `${decoHTML(P._al)}<p class="help">${grid ? '' : '作品を長押しして動かすと、並べ替えられます（サムネは左上に固定）。'}点線の＋から、この展示室に作品を追加できます。${P.albumId === passAlbum().id ? '「サムネ」のタグが付いた作品が、すれ違った相手に届きます。' : 'マイページでハートを付けると、この展示室がすれ違いで見せる美術館になります。'}</p>` : `<p class="help">${hint}</p>`}`, right);
+  return shell(title, `${ownerHTML}${body}${P.kind === 'mine' ? `${decoHTML(P._al)}<details class="howto"><summary>${I.info}使い方</summary><p class="help">${grid ? '' : '作品を長押しして動かすと、並べ替えられます（サムネは左上に固定）。'}点線の＋から、この展示室に作品を追加できます。${P.albumId === passAlbum().id ? '「サムネ」のタグが付いた作品が、すれ違った相手に届きます。' : 'マイページでハートを付けると、この展示室がすれ違いで見せる美術館になります。'}</p></details>` : `<p class="help">${hint}</p>`}`, right);
 }
 // 壁の2段ずらしの配置（作品の縦横比の並びから位置を決める）
 const ADD_AR = .77;
