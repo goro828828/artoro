@@ -64,6 +64,28 @@ img{display:block}
 .chead .t{text-align:center;font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .chead .t.brand{font-family:var(--f-latin);font-weight:600;letter-spacing:.14em;color:#555}
 .chead .r{justify-self:end}
+.chead .l{justify-self:start}
+/* ---------- ショップ ---------- */
+.shop-hero{margin-top:6px;border-radius:18px;padding:16px 18px;background:linear-gradient(120deg,#FFF4DC,#FDE7E2 55%,#E6F0FE);display:flex;align-items:center;gap:14px}
+.shop-hero b{display:block;font-size:16px}
+.shop-hero span{font-size:12px;color:#666}
+.shop-hero .ic{width:46px;height:46px;border-radius:14px;background:#fff;display:grid;place-items:center;color:var(--coral);flex:none}
+.shop-hero .ic svg{width:26px;height:26px}
+.shop-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:8px}
+.shop-item{display:flex;flex-direction:column;text-align:left;border:1px solid var(--line);border-radius:16px;padding:10px;background:#fff}
+.shop-item .pv{aspect-ratio:1;border-radius:11px;background:var(--bg2);display:grid;place-items:center;overflow:hidden;margin-bottom:8px}
+.shop-item b{font-size:13px;line-height:1.35}
+.shop-item small{font-size:11px;color:var(--muted);line-height:1.4;margin-top:2px}
+.shop-item .price{margin-top:auto;padding-top:8px;display:flex;align-items:center;justify-content:space-between;font-family:var(--f-latin);font-weight:700;font-size:15px}
+.shop-item .price i{font-style:normal;font-family:var(--f-jp);font-size:11px;font-weight:700;color:#fff;background:var(--coral);border-radius:999px;padding:3px 10px}
+.shop-item .price i.own{background:var(--bg3);color:#777}
+.shop-item .tag{align-self:flex-start;font-size:10px;font-weight:700;color:#fff;background:var(--blue);border-radius:999px;padding:1px 8px;margin-bottom:4px}
+.pv-frame{width:72%;aspect-ratio:3/4;border-radius:4px;padding:9%;box-shadow:0 4px 8px rgba(0,0,0,.18)}
+.pv-frame img{width:100%;height:100%;object-fit:cover;border-radius:1px}
+.pv-wall{width:100%;height:100%;display:grid;place-items:center}
+.pv-wall span{width:34%;aspect-ratio:3/4;background:#fff;border:4px solid #2a2a2a;box-shadow:0 3px 6px rgba(0,0,0,.25)}
+.pv-coin{display:flex;align-items:center;gap:4px;font-family:var(--f-latin);font-weight:700;font-size:22px;color:#444}
+.pv-coin .coin{width:34px;height:34px}
 .back{display:inline-flex;align-items:center;gap:2px;font-size:13px;color:#444;height:40px}
 .back svg{width:18px;height:18px}
 .chead.shadow{box-shadow:0 2px 8px rgba(0,0,0,.06)}
@@ -458,6 +480,7 @@ const I = {
   user:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="10" r="3.2"/><path d="M6.3 18.4c1.3-2.3 3.3-3.4 5.7-3.4s4.4 1.1 5.7 3.4"/></svg>',
   gear:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M10.08 4.85L10.40 1.93L13.60 1.93L13.92 4.85L15.70 5.59L18.00 3.75L20.25 6.00L18.41 8.30L19.15 10.08L22.07 10.40L22.07 13.60L19.15 13.92L18.41 15.70L20.25 18.00L18.00 20.25L15.70 18.41L13.92 19.15L13.60 22.07L10.40 22.07L10.08 19.15L8.30 18.41L6.00 20.25L3.75 18.00L5.59 15.70L4.85 13.92L1.93 13.60L1.93 10.40L4.85 10.08L5.59 8.30L3.75 6.00L6.00 3.75L8.30 5.59Z"/><circle cx="12" cy="12" r="3.1"/></svg>',
   museum:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 9 12 4l9 5zM5 9v8M9.5 9v8M14.5 9v8M19 9v8M3 20h18"/></svg>',
+  bag:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="M5.2 8h13.6l-1 11.6a1.6 1.6 0 0 1-1.6 1.4H7.8a1.6 1.6 0 0 1-1.6-1.4z"/><path d="M9 10.5V7a3 3 0 0 1 6 0v3.5"/></svg>',
   bell:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M6.5 16V11a5.5 5.5 0 0 1 11 0v5l1.5 1.8H5zM10 20.3h4"/></svg>',
   phone:'<svg viewBox="0 0 24 24" fill="none" stroke="#121212" stroke-width="1.8"><rect x="7" y="3.5" width="10" height="17" rx="2.2" fill="#DDEFFF"/><path d="M4 9v6M20 9v6" stroke-linecap="round"/></svg>',
   mappin:'<svg viewBox="0 0 24 24" fill="none" stroke="#4A9BF5" stroke-width="1.9"><path d="M12 15.5s-4.2-4-4.2-7.1a4.2 4.2 0 0 1 8.4 0c0 3.1-4.2 7.1-4.2 7.1z" fill="#F4553B" stroke="none"/><circle cx="12" cy="8.4" r="1.6" fill="#fff" stroke="none"/><ellipse cx="12" cy="17.5" rx="6" ry="2.2"/></svg>',
@@ -1122,7 +1145,7 @@ function viewHome(){
   UI.carIndex = Math.min(UI.carIndex, Math.max(0, list.length - 1));
   const unread = S.notifications.some(n => !n.read);
   // ヘッダーはほかの画面と同じ「ARTORO」＋右上のお知らせ。その下に今日の作品の数と、作品／地図の切り替え
-  const head = `<header class="chead"><span></span><div class="t brand">ARTORO</div><button class="iconbtn r" data-act="notifs" aria-label="お知らせ">${I.bell}${unread ? '<span class="dot"></span>' : ''}</button></header>
+  const head = `<header class="chead"><button class="iconbtn l" data-act="shop" aria-label="ショップ">${I.bag}</button><div class="t brand">ARTORO</div><button class="iconbtn r" data-act="notifs" aria-label="お知らせ">${I.bell}${unread ? '<span class="dot"></span>' : ''}</button></header>
     <div class="hsub"><div class="today" id="todayLbl">${today ? '今日の作品' : '最近の作品'} <b>${list.length ? (map ? list.length : UI.carIndex + 1) + ' / ' + list.length : '0'}</b></div>
       <button class="mode" role="switch" aria-checked="${map}" aria-label="地図で見る" data-act="mode"><span class="knob">${map ? I.mappin : I.phone}</span></button></div>`;
   if (map) return `<div class="app wrap pad-nav home">${head}${mapHTML()}</div>`;
@@ -1732,13 +1755,41 @@ function bgmName0(){
     if (P.type === 'museum' || P.type === 'detail' || P.type === 'form') return 'museum'; }
   return { home:'home', gacha:'gacha', me:'museum', settings:'settings' }[UI.tab];
 }
+/* ================= ショップ =================
+   ホーム左上のカバンから開く。額縁・美術館の壁・作品コインを並べる（デモ版なので、実際の購入はしない） */
+const SHOP = [
+  ['額縁', '作品にかける額縁を着せ替えられます', [
+    { id: 'f-black', name: 'ブラックの額縁', sub: 'いま使っている標準の額縁', price: 0, own: true, pv: 'linear-gradient(135deg,#3a3a3a,#111 60%,#444)' },
+    { id: 'f-gold', name: 'ゴールドの額縁', sub: '美術館らしい金の装飾', price: 160, tag: '人気', pv: 'linear-gradient(135deg,#F7DE8B,#B8892E 45%,#F3D27A 70%,#8C6418)' },
+    { id: 'f-wood', name: '白木の額縁', sub: 'あたたかい木の色', price: 120, pv: 'repeating-linear-gradient(100deg,#E9CFA4 0 6px,#DDBE8C 6px 9px,#E6C99A 9px 15px)' },
+    { id: 'f-neon', name: 'ネオンの額縁', sub: '夜に映える光る縁', price: 200, tag: 'NEW', pv: 'linear-gradient(135deg,#FF5A8A,#8A72EC 50%,#4AD9F5)' }]],
+  ['美術館の壁', 'マイ美術館の壁紙を変えられます', [
+    { id: 'w-white', name: 'しっくいの白壁', sub: 'いまの壁', price: 0, own: true, wall: '#F4F2EE' },
+    { id: 'w-brick', name: 'レンガの壁', sub: 'ギャラリーカフェの雰囲気', price: 120, wall: 'repeating-linear-gradient(0deg,#B4553E 0 14px,#E8D9CC 14px 16px)' },
+    { id: 'w-night', name: '夜空の壁', sub: '星がまたたく夜の展示室', price: 160, tag: 'NEW', wall: 'radial-gradient(circle at 30% 30%,#fff 0 1px,transparent 2px) 0 0/22px 22px,radial-gradient(circle at 70% 60%,#fff 0 1px,transparent 2px) 0 0/30px 30px,#1E2448' },
+    { id: 'w-green', name: 'グリーンの壁', sub: '落ち着いた深い緑', price: 120, wall: '#2F5D50' }]],
+  ['作品コイン', 'ガチャを回せる回数を増やせます', [
+    { id: 'c-50', name: '作品コイン 50枚', sub: '今日のガチャに追加', price: 120, coin: 50 },
+    { id: 'c-150', name: '作品コイン 150枚', sub: '少しおトク', price: 300, coin: 150, tag: 'おトク' }]],
+];
+function pageShop(){
+  const art = (S.collection[0]?.work) || null;
+  const pv = it => it.coin ? `<div class="pv-coin">${I.coin}×${it.coin}</div>`
+    : it.wall ? `<div class="pv-wall" style="background:${it.wall}"><span></span></div>`
+    : `<div class="pv-frame" style="background:${it.pv}">${art ? `<img src="${src(art)}" alt="">` : ''}</div>`;
+  const card = it => `<button class="shop-item" data-shop="${it.id}">${it.tag ? `<span class="tag">${it.tag}</span>` : ''}<div class="pv">${pv(it)}</div><b>${it.name}</b><small>${it.sub}</small>
+    <span class="price">${it.own ? '' : `¥${it.price}`}<i class="${it.own ? 'own' : ''}">${it.own ? '使用中' : '購入'}</i></span></button>`;
+  return shell('ショップ', `<div class="shop-hero"><span class="ic">${I.bag}</span><div><b>ARTORO ショップ</b><span>額縁や美術館の壁を着せ替えて、自分だけの展示に。</span></div></div>
+    ${SHOP.map(([h, sub, items]) => `<div class="sgroup"><h3>${h}</h3><p class="help" style="margin:0 2px 4px">${sub}</p><div class="shop-grid">${items.map(card).join('')}</div></div>`).join('')}
+    <p class="help" style="margin:18px 2px 24px">デモ版のため、実際の購入はできません。</p>`);
+}
 function renderPage(keep){
   const P = topPage(); const host = $('#pages');
   Sound.bgm(bgmName());
   if (!P){ host.innerHTML = ''; document.body.style.overflow = ''; return; }
   document.body.style.overflow = 'hidden';
   const prev = host.querySelector('.page')?.scrollTop, prevWall = $('#wall')?.scrollLeft;
-  host.innerHTML = P.type === 'museum' ? pageMuseum(P) : P.type === 'detail' ? pageDetail(P) : P.type === 'form' ? pageForm(P) : pageSettings(P);
+  host.innerHTML = P.type === 'shop' ? pageShop(P) : P.type === 'museum' ? pageMuseum(P) : P.type === 'detail' ? pageDetail(P) : P.type === 'form' ? pageForm(P) : pageSettings(P);
   const pg = host.querySelector('.page');
   if (keep){ pg.style.animation = 'none'; if (prev) pg.scrollTop = prev; }
   if (P.type === 'settings' && P.page === 'notifs') bindNotifSwipe(host);
@@ -1874,6 +1925,7 @@ document.addEventListener('click', e => {
   if (d.wi !== undefined){ const x = P._works[+d.wi]; if (x.mine) openWorkForm(x.w); else push({ type:'detail', w: x.w, c: x.c || null, from: P.kind === 'artist' ? 'artist' : 'coll', enc: P.kind === 'artist' ? P._enc : null }); return; }
   if (d.ptab){ UI.ptab = d.ptab; render(); return; }
   if (d.pf){ UI.pfilter = d.pf; render(); return; }
+  if (d.shop){ const it = SHOP.flatMap(x => x[2]).find(x => x.id === d.shop); toast(it.own ? `「${it.name}」を使っています` : `デモ版のため「${it.name}」は購入できません`); return; }
   if (d.bgmprev){ UI.bgmPreview = d.bgmprev; renderPage(true); return; }
   if (d.homebgm){ S.settings.homeBgm = d.homebgm; save(); UI.bgmPreview = 'home'; renderPage(true); return; }   // 選んだらその曲をすぐ試聴
   if (d.limit){ S.settings.dailyLimit = +d.limit; save(); renderPage(true); return; }
@@ -1887,6 +1939,7 @@ document.addEventListener('click', e => {
     case 'mode': if (b.dataset.skip) break; switchMode(); break;
     case 'simulate': simulatePass(); break;
     case 'mapHome': zoomOutMap(); break;
+    case 'shop': push({ type:'shop' }); break;
     case 'notifs': S.notifications.forEach(n => n.read = true); save(); push({ type:'settings', page:'notifs' }); break;
     case 'catPrev': setCat(UI.cat - 1); break;
     case 'catNext': setCat(UI.cat + 1); break;
