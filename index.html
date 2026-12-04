@@ -1539,7 +1539,7 @@ function viewMe(){
       return `<div class="album" role="button" tabindex="0" data-act="openAlbum" data-aid="${al.id}" aria-label="展示室「${esc(al.name)}」を開く"><div class="ah">
         <span class="ttl2"><button class="heart ${on ? 'on' : ''}" data-act="passAlbum" data-aid="${al.id}" aria-pressed="${on}" aria-label="「${esc(al.name)}」をすれ違いで見せる美術館にする">${I.heart}</button>${esc(al.name)}${on ? '<span class="passchip">すれ違い中</span>' : ''}</span>
         <span>${I.pics}${ws.length}</span></div>${collage(ws)}</div>`; }).join('')
-      + `<p class="help">ハートを付けた展示室が、すれ違った相手に見せる美術館になります。その展示室のサムネが相手に届きます。</p>`;
+      + `<details class="howto"><summary>${I.info}使い方</summary><p class="help">ハートを付けた展示室が、すれ違った相手に見せる美術館になります。その展示室のサムネが相手に届きます。</p></details>`;
   } else {
     const pass = filtered.filter(c => c.source === 'pass'), gacha = filtered.filter(c => c.source === 'gacha');
     const groups = {}; pass.forEach(c => { (groups[c.place.name] ||= { place:c.place, n:0 }).n++; });
