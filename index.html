@@ -1644,7 +1644,7 @@ function pageMuseum(P){
     const enc = P.encId && S.encounters.find(e => e.id === P.encId); P._enc = enc || null;
     if (enc){ const pw = pickedWorkOf(enc), where = S.settings.location === 'off' ? 'すれ違いました' : `${esc(enc.place.name)}ですれ違いました`;
       pickHTML = pw ? `<div class="pickbar done">${I.check}<div><b>「${esc(pw.title)}」をもらいました</b>${where}</div></div>`
-                    : `<div class="pickbar">${I.pin}<div><b>${where}</b>好きな作品をひとつ選んでもらえます（黄色いリボンのサムネ以外もOK）</div></div>`;
+                    : `<div class="pickbar">${I.pin}<div><b>${where}</b></div></div>`;
       if (!pw) hint = '作品をタップして、もらう作品を選んでください。'; }
     owned.filter(o => !works.some(x => x.c === o)).forEach(o => works.unshift({ w:o.work, c:o }));
     title = `${a.name}の美術館`;
