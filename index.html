@@ -1648,8 +1648,7 @@ function pageMuseum(P){
       if (!pw) hint = '作品をタップして、もらう作品を選んでください。'; }
     owned.filter(o => !works.some(x => x.c === o)).forEach(o => works.unshift({ w:o.work, c:o }));
     title = `${a.name}の美術館`;
-    ownerHTML = `<div class="wall-owner"><img src="${artistAv(a)}" alt=""><div><b>${esc(a.name)}</b><span>@${esc(a.handle)}・${works.length}作品</span></div>
-      <button class="editbtn" style="margin-left:auto" data-act="follow" data-h="${esc(a.handle)}">${S.following.includes(a.handle) ? 'フォロー中' : 'フォロー'}</button></div>${pickHTML}`;
+    ownerHTML = `<div class="wall-owner"><img src="${artistAv(a)}" alt=""><div><b>${esc(a.name)}</b><span>@${esc(a.handle)}・${works.length}作品</span></div></div>${pickHTML}`;
   } else if (P.kind === 'mine'){ const al = S.albums.find(a => a.id === P.albumId) || S.albums[0]; P.albumId = al.id; works = albumWorks(al).map(w => ({ w, mine:true })); title = al.name; P._thumb = al.thumbId; P._al = al; }
   else if (P.kind === 'place'){ works = coll().filter(c => c.source === 'pass' && c.place.name === P.place).map(c => ({ w:c.work, c })); title = P.place; }
   else { works = coll().filter(c => c.source === P.src && (UI.pfilter === 'all' || c.work.tags.includes(UI.pfilter))).map(c => ({ w:c.work, c })); title = '他人の作品'; }
@@ -1782,7 +1781,7 @@ function pageSettings(P){
       <div class="sgroup"><h3>BGMを試聴</h3>${[['settings','設定'],['home','ホーム'],['gacha','ガチャ'],['museum','マイ美術館・他人の作品'],['shop','ショップ']].map(([k, l]) => `<button class="radio" role="radio" aria-checked="${(UI.bgmPreview || 'settings') === k}" data-bgmprev="${k}"><span class="lbl">${l}</span><span class="o"></span></button>`).join('')}</div>
       <p class="help">ブラウザの決まりで、最初に画面をタップしたときから音が鳴ります。スマホのマナーモードでは鳴らないことがあります。</p>`);
   if (p === 'notify') return shell('お知らせ', `${trow(s.notifyPass,'tNotifyPass','すれ違い','誰かとすれ違って作品が届いたとき')}${trow(s.notifyGacha,'tNotifyGacha','ガチャ','ガチャで作品が届いたとき')}`);
-  if (p === 'privacy') return shell('アカウントのプライバシー', trow(S.me.private,'tPrivate','非公開アカウント','オンにすると、あなたの美術館はフォローを承認した人だけが見られます。すれ違いで届くサムネはこれまでどおり届きます。'));
+  if (p === 'privacy') return shell('アカウントのプライバシー', trow(S.me.private,'tPrivate','非公開アカウント','オンにすると、あなたの美術館はすれ違った人だけが見られます。すれ違いで届くサムネはこれまでどおり届きます。'));
   if (p === 'blocked') return shell('ブロック済み', S.blocked.length ? S.blocked.map(b => `<div class="srow"><img src="${artistAv(b)}" alt="" style="width:36px;height:36px;border-radius:50%"><span class="lbl">${esc(b.name)}<small>@${esc(b.handle)}</small></span><button class="editbtn" data-unblock="${esc(b.handle)}">ブロックを解除</button></div>`).join('') : '<div class="empty">ブロックしている人はいません。作品の「削除する」からブロックできます。</div>');
   if (p === 'data'){ const bytes = (() => { try { return (localStorage.getItem(KEY) || '').length; } catch(e){ return 0; } })();
     return shell('データとストレージ', `<dl class="kv"><dt>すれ違った人</dt><dd>${(S.encounters || []).length}人</dd><dt>受け取った作品</dt><dd>${S.collection.length}点</dd><dt>マイ美術館</dt><dd>${S.myWorks.length}点</dd><dt>保存サイズ</dt><dd>${(bytes/1024).toFixed(1)} KB</dd></dl>
@@ -2101,7 +2100,6 @@ document.addEventListener('click', e => {
     case 'openC': { const c = S.collection.find(x => x.id === d.cid); if (c) push({ type:'detail', w: c.work, c, from:'coll' }); break; }
     case 'wallView': S.settings.museumView = S.settings.museumView === 'grid' ? 'wall' : 'grid'; save(); renderPage(true); break;
     case 'toArtist': openArtist(P.w.artist); break;
-    case 'follow': { const h = d.h, i = S.following.indexOf(h); i >= 0 ? S.following.splice(i,1) : S.following.push(h); save(); renderPage(true); break; }
     case 'newWork': openWorkForm(null, P?.albumId); break;
     case 'fThumb': syncForm(); P.draft.thumb = !P.draft.thumb; renderPage(true); break;
     case 'askDelete': {
