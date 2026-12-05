@@ -350,7 +350,9 @@ body.wo .home .hsub .mode{z-index:96}
 .filt button{flex:none;height:24px;padding:0 12px;border-radius:12px;background:var(--bg2);font-size:11px;font-weight:700;color:#777}
 .filt button[aria-pressed="true"]{background:var(--coral);color:#fff}
 .album{display:block;width:100%;background:var(--bg2);border-radius:16px;padding:10px 12px 0;margin-top:14px;text-align:left;overflow:hidden}
-.album .ah{display:flex;justify-content:space-between;align-items:center;font-size:11.5px;font-weight:700;color:#444}
+.album .ah{display:flex;justify-content:space-between;align-items:center;font-size:11.5px;font-weight:700;color:#444;position:relative;z-index:10;text-shadow:0 0 4px var(--bg2),0 0 8px var(--bg2)}
+.album .ah svg{filter:drop-shadow(0 0 3px var(--bg2))}
+.album .ah .passchip{text-shadow:none}
 .album .ah span{display:inline-flex;align-items:center;gap:4px}
 .album .ah svg{width:14px;height:14px}
 .collage{position:relative;height:150px;margin-top:4px}
