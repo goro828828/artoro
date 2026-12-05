@@ -719,6 +719,27 @@ const Sound = (() => {
   const rim = (d, t, vol) => { noise(d, { t, dur: .045, vol, type: 'bandpass', f: 1900, q: 3 }); tone(d, { f: 820, t, dur: .03, vol: vol * .5, a: .001, dec: .03 }); };
   const GACHA_MEL = [[[0,79,2],[2,81,2],[4,79,2],[6,76,2],[8,74,4],[12,76,4]], [[0,74,2],[2,76,2],[4,79,4],[8,81,2],[10,79,2],[12,76,4]], [[0,76,2],[2,74,2],[4,72,4],[8,74,2],[10,76,2],[12,79,4]], [[0,81,4],[4,79,4],[8,84,8]]];
   const MUSEUM_MEL = [[[0,81,6],[6,78,2],[8,76,8]], [[0,78,6],[6,74,2],[8,73,8]], [[0,74,4],[4,76,4],[8,78,4],[12,81,4]], [[0,83,8],[8,81,8]]];
+  // ショップ：お店で流れる、軽やかなボサノヴァ（ヘ長調・104・8小節×2回でひと回り）
+  const SHOP_CH = [
+    { v: [57, 60, 64, 67], b: 41 },                                   // Fmaj9
+    { v: [53, 57, 60, 64], b: 38 },                                   // Dm9
+    { v: [58, 62, 65, 69], b: 43 },                                   // Gm9
+    { v: [58, 62, 64, 69], b: 36 },                                   // C13
+    { v: [55, 60, 64, 67], b: 45 },                                   // Am7
+    { v: [54, 57, 60, 63], b: 38 },                                   // D7(♭9)
+    { v: [58, 62, 65, 69], b: 43, split: 8, v2: [58, 62, 64, 69], b2: 36 },   // Gm7 → C13
+    { v: [57, 62, 65, 67], b: 41 },                                   // F6/9
+  ];
+  const SHOP_COMP = [[[0, 2, .9], [3, 1.5, .6], [6, 2, .8], [10, 2, .75], [12, 2, .7, 1]], [[2, 2, .8], [6, 2, .75], [8, 2, .85], [11, 1.5, .6], [14, 2, .7, 1]]];
+  const SHOP_MEL = [
+    [[2,69,2,.8],[4,72,2,.85],[6,76,4],[10,74,2,.8],[12,72,4]], [[0,69,6],[6,72,2,.8],[8,74,4],[12,77,4]],
+    [[0,77,3],[3,76,3,.85],[6,74,2,.8],[8,70,6],[14,72,2,.7]], [[0,74,8],[8,76,4,.85],[12,79,4]],
+    [[0,81,3],[3,79,3,.85],[6,76,2,.8],[8,72,6],[14,74,2,.7]], [[0,75,4],[4,74,2,.8],[6,72,2,.8],[8,78,8]],
+    [[0,77,4],[4,74,4,.85],[8,76,4],[12,70,4,.8]], [[0,72,10],[12,74,2,.7],[14,76,2,.75]],
+  ];
+  // ヘ長調の音階で3度下の音（ハモり用）。音階にない音は短3度下
+  const third = m => { const sc = [0, 2, 4, 5, 7, 9, 11], pc = ((m - 5) % 12 + 12) % 12, k = sc.indexOf(pc);
+    if (k < 0) return m - 3; const k2 = (k + 5) % 7; return m - ((pc - sc[k2] + 12) % 12); };
   const TRACKS = {
     // ホーム：お店で流れるような、軽快なジャズ（ハ長調・120・8分のハネ・16小節でひと回り）。
     // 打ち込みっぽさ（ビット感）が出ないように、実際のジャズの演奏と同じ作りにしている：
@@ -784,6 +805,29 @@ const Sound = (() => {
       }
       // 旋律（1回目と2回目で違うメロディ）
       at(HOME_MEL2[b], i, (m, l, ve = 1) => flute(d, m, t, sd * l, .05 * ve * (.9 + Math.random() * .15)));
+    } },
+    // ショップ：ボサノヴァのリズム（ベースは1拍目と3拍目、リムの3-2のクラーベ、16分のシェイカー）。
+    // 1回目は笛の旋律、2回目はビブラフォンに持ち替えて、笛が下でハモる
+    shop: { bpm: 104, bars: 16, rev: .24, gain: .38, play(s, t, sd, d){ const b = Math.floor(s / 16), bar = b % 8, i = s % 16, sec = b >> 3;
+      const C = SHOP_CH[bar], nxt = SHOP_CH[(bar + 1) % 8], v = () => .82 + Math.random() * .3;
+      t = Math.max(ctx.currentTime, t + (i % 2 ? sd * .06 : 0) + (Math.random() - .5) * .01);
+      // ギターのように和音を刻むエレピ（最後は次の和音を先取り）
+      SHOP_COMP[bar % 2].forEach(([st, len, vel, nx]) => { if (st !== i) return; const notes = nx ? nxt.v : (C.split && i >= C.split) ? C.v2 : C.v;
+        notes.forEach((m, k) => ep(d, m, t + k * (.006 + Math.random() * .008), sd * len, .024 * vel * v(), (k - 1.5) * .22)); });
+      // ベース：根音（1拍目）→ 5度（2拍目の裏と3拍目）→ 次の和音へ
+      const root = C.split && i >= C.split ? C.b2 : C.b;
+      if (i === 0) bass(d, root, t, sd * 5, .11 * v());
+      if (i === 6 || i === 8) bass(d, root + 7, t, sd * (i === 6 ? 2 : 5), .085 * v());
+      if (i === 14) bass(d, nxt.b + (bar % 2 ? -1 : 2), t, sd * 2, .07 * v());
+      if (s >= 16){
+        if ((bar % 2 ? [4, 10] : [0, 6, 12]).includes(i)) rim(d, t, .028 * v());                     // 3-2のクラーベ
+        noise(d, { t, dur: .035, vol: (i % 4 === 2 ? .014 : .007) * v(), type: 'highpass', f: 7000 });   // シェイカー
+        if (i === 0 || i === 8) softKick(d, t, .09 * v());
+        if (i === 6 || i === 14) softKick(d, t, .05 * v());
+      }
+      // 旋律
+      at(SHOP_MEL[bar], i, (m, l, ve = 1) => { if (sec){ vibe(d, m, t, sd * l, .065 * ve * v()); flute(d, third(m), t, sd * l, .022 * ve); }
+        else flute(d, m, t, sd * l, .05 * ve * (.9 + Math.random() * .15)); });
     } },
     // ガチャ：明るくテンポの速いポップ（124）。ビット感の強い矩形波をやめ、やわらかいシンセとエレピの音にする
     gacha: { bpm: 124, bars: 8, play(s, t, sd, d){ const b = Math.floor(s / 16), bar = b % 4, i = s % 16, ch = [[53,57,60],[55,59,62],[52,55,59],[57,60,64]][bar];
@@ -1735,7 +1779,7 @@ function pageSettings(P){
   if (p === 'sound') return shell('サウンド', `${trow(s.bgm !== false, 'tBgm', 'BGM', '画面ごとにちがう音楽が流れます')}${trow(s.se !== false, 'tSe', '効果音', 'タップ・決定・キャンセル・作品へのズームインなどの音')}${trow(s.vibe !== false, 'tVibe', '振動', 'ガチャの虹が飛ぶときに本体が震えます（iPhoneはiOS 18以降）')}
       <div class="sgroup"><h3>音量</h3><label class="sr" for="vol">音量</label><input type="range" id="vol" class="range" min="0" max="100" value="${Math.round((s.vol ?? .7) * 100)}"></div>
       <div class="sgroup"><h3>ホームのBGM</h3>${HOME_BGMS.map(([k, l, sub]) => `<button class="radio" role="radio" aria-checked="${(s.homeBgm || 'classic') === k}" data-homebgm="${k}"><span class="lbl">${l}<small>${sub}</small></span><span class="o"></span></button>`).join('')}</div>
-      <div class="sgroup"><h3>BGMを試聴</h3>${[['settings','設定'],['home','ホーム'],['gacha','ガチャ'],['museum','マイ美術館・他人の作品']].map(([k, l]) => `<button class="radio" role="radio" aria-checked="${(UI.bgmPreview || 'settings') === k}" data-bgmprev="${k}"><span class="lbl">${l}</span><span class="o"></span></button>`).join('')}</div>
+      <div class="sgroup"><h3>BGMを試聴</h3>${[['settings','設定'],['home','ホーム'],['gacha','ガチャ'],['museum','マイ美術館・他人の作品'],['shop','ショップ']].map(([k, l]) => `<button class="radio" role="radio" aria-checked="${(UI.bgmPreview || 'settings') === k}" data-bgmprev="${k}"><span class="lbl">${l}</span><span class="o"></span></button>`).join('')}</div>
       <p class="help">ブラウザの決まりで、最初に画面をタップしたときから音が鳴ります。スマホのマナーモードでは鳴らないことがあります。</p>`);
   if (p === 'notify') return shell('お知らせ', `${trow(s.notifyPass,'tNotifyPass','すれ違い','誰かとすれ違って作品が届いたとき')}${trow(s.notifyGacha,'tNotifyGacha','ガチャ','ガチャで作品が届いたとき')}`);
   if (p === 'privacy') return shell('アカウントのプライバシー', trow(S.me.private,'tPrivate','非公開アカウント','オンにすると、あなたの美術館はフォローを承認した人だけが見られます。すれ違いで届くサムネはこれまでどおり届きます。'));
@@ -1781,6 +1825,7 @@ function bgmName0(){
   if (UI.splash) return UI.splash;   // 起動画面のあいだは起動用の曲
   const P = topPage();
   if (P){ if (P.type === 'settings' && P.page === 'sound' && UI.bgmPreview) return UI.bgmPreview;
+    if (P.type === 'shop') return 'shop';
     if (P.type === 'settings' && P.page !== 'notifs') return 'settings';
     if (P.type === 'museum' || P.type === 'detail' || P.type === 'form') return 'museum'; }
   return { home:'home', gacha:'gacha', me:'museum', settings:'settings' }[UI.tab];
