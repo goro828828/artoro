@@ -270,6 +270,10 @@ body.wo .home .hsub .mode{z-index:96}
 .coin{width:24px;height:24px;flex:none}
 .catrow{display:flex;align-items:center;justify-content:center;gap:10px;padding-top:30px}
 .cat{height:38px;min-width:124px;padding:0 22px;border-radius:19px;color:#fff;font-weight:800;font-size:17px;letter-spacing:.04em;transition:background .3s}
+.garrow{position:absolute;top:50%;z-index:3;width:44px;height:44px;margin-top:-28px;border-radius:50%;background:rgba(255,255,255,.92);box-shadow:0 2px 10px rgba(0,0,0,.12);display:grid;place-items:center;color:#777}
+.garrow svg{width:22px;height:22px}
+.garrow.l{left:-4px}.garrow.r{right:-4px}
+.garrow:active{transform:scale(.92)}
 .arrow{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:#9a9a9a}
 .arrow svg{width:20px;height:20px}
 .stage{position:relative;height:330px;display:grid;place-items:center;touch-action:pan-y}
@@ -1457,11 +1461,9 @@ function viewGacha(){
     <header class="chead wrap"><button class="iconbtn l" data-act="shop" aria-label="ショップ">${I.bag}</button><div class="t brand">ARTORO</div><button class="iconbtn r" data-act="notifs" aria-label="お知らせ">${I.bell}${S.notifications.some(n => !n.read) ? '<span class="dot"></span>' : ''}</button></header>
     <div class="coins" aria-label="作品コイン ${n}枚">${I.coin}<span>${n}</span></div>
     <div class="wrap">
-      ${tap ? `<div class="tapcall ${UI.gPhase === 'spin' ? 'hit' : ''}" id="tapcall">${UI.gPhase === 'spin' ? '…！' : '地球儀をタップ！'}</div>` : `<div class="catrow"><button class="arrow" data-act="catPrev" aria-label="前のジャンル">${I.left}</button>
-        <button class="cat" style="background:${cat.color}" data-act="catNext" aria-label="ジャンル：${cat.label}（タップで切り替え）">${cat.label}</button>
-        <button class="arrow" data-act="catNext" aria-label="次のジャンル">${I.right}</button></div>`}
+      ${tap ? `<div class="tapcall ${UI.gPhase === 'spin' ? 'hit' : ''}" id="tapcall">${UI.gPhase === 'spin' ? '…！' : '地球儀をタップ！'}</div>` : `<div class="catrow"><button class="cat" style="background:${cat.color}" data-act="catNext" aria-label="ジャンル：${cat.label}（タップで切り替え）">${cat.label}</button></div>`}
       <div class="stage ${tap ? 'tap' : ''} ${UI.gPhase === 'spin' ? 'spin' : ''}" id="stage" ${tap ? 'role="button" tabindex="0" data-act="crack" aria-label="地球儀をタップして作品を受け取る"' : ''}>
-        <span class="shadow"></span>${tap ? `<span class="ring"></span><svg class="finger" viewBox="0 0 64 64" aria-hidden="true"><path d="M24 30V12a5 5 0 0 1 10 0v16l2-1a5 5 0 0 1 6 2l1 1a5 5 0 0 1 7 3l1 2a5 5 0 0 1 6 4v9c0 9-7 15-16 15h-6c-6 0-10-3-13-8l-7-11a5 5 0 0 1 8-6z" fill="#fff" stroke="#121212" stroke-width="3" stroke-linejoin="round"/></svg>` : ''}
+        <span class="shadow"></span>${tap ? '' : `<button class="garrow l" data-act="catPrev" aria-label="前のジャンル">${I.left}</button><button class="garrow r" data-act="catNext" aria-label="次のジャンル">${I.right}</button>`}${tap ? `<span class="ring"></span><svg class="finger" viewBox="0 0 64 64" aria-hidden="true"><path d="M24 30V12a5 5 0 0 1 10 0v16l2-1a5 5 0 0 1 6 2l1 1a5 5 0 0 1 7 3l1 2a5 5 0 0 1 6 4v9c0 9-7 15-16 15h-6c-6 0-10-3-13-8l-7-11a5 5 0 0 1 8-6z" fill="#fff" stroke="#121212" stroke-width="3" stroke-linejoin="round"/></svg>` : ''}
         <svg class="globe" viewBox="0 0 300 300" aria-hidden="true">
           <g id="propsBack"></g>
           <path id="orbitBack" d="" fill="none" stroke="#FFE45C" stroke-width="3.5" opacity=".9"/>
@@ -1509,6 +1511,14 @@ function runGlobe(){
   const st = $('#stage'); let sx = null;
   st.addEventListener('pointerdown', e => sx = e.clientX);
   st.addEventListener('pointerup', e => { if (!UI.gPhase && sx !== null && Math.abs(e.clientX - sx) > 40) setCat(UI.cat + (e.clientX < sx ? 1 : -1)); sx = null; });
+}
+// 地球儀を左右にスワイプしてもジャンルを切り替えられる（「地球儀をタップ！」の間は切り替えない）
+function bindGlobeSwipe(){
+  const st = $('#stage'); if (!st || UI.gPhase) return; let sx = null, sy = 0;
+  st.addEventListener('pointerdown', e => { if (e.target.closest('.garrow')) return; sx = e.clientX; sy = e.clientY; });
+  st.addEventListener('pointerup', e => { if (sx === null) return; const dx = e.clientX - sx, dy = e.clientY - sy; sx = null;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.3){ Sound.se('tap'); setCat(UI.cat + (dx < 0 ? 1 : -1)); } });
+  st.addEventListener('pointercancel', () => { sx = null; });
 }
 function setCat(i){ UI.cat = (i + GACHA_CATS.length) % GACHA_CATS.length; render(); }
 function draw(){
@@ -1809,7 +1819,7 @@ function render(){
   $('#nav').innerHTML = navHTML();
   document.querySelector('.nav').hidden = UI.tab === 'gacha' && !!UI.gPhase;   // 「地球儀をタップ！」の画面ではタブバーを出さない
   if (UI.tab === 'home'){ UI.homeMode === 'map' ? bindMap() : bindCarousel(); bindModeSwitch(); }
-  if (UI.tab === 'gacha') runGlobe(); else cancelAnimationFrame(globeRAF);
+  if (UI.tab === 'gacha'){ runGlobe(); bindGlobeSwipe(); } else cancelAnimationFrame(globeRAF);
   renderPage();
 }
 // 画面ごとのBGM：ホーム／ガチャ／マイ美術館・他人の作品（美術館・作品の画面も）／設定
@@ -2291,7 +2301,7 @@ function showSplash(){
 }
 applyFrameColor();   // ショップで選んだ額縁の色
 // 公開サイトでは、ブラウザやホーム画面のアプリが古い版を覚えていても、新しい版が出ていたら自動で読み込み直す
-const BUILD = '20261207053755';
+const BUILD = '20261207054453';
 (function checkUpdate(){
   if (!/github\.io$/.test(location.hostname)) return;
   const run = () => fetch(location.pathname + '?nocache=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
