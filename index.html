@@ -266,7 +266,7 @@ body.wo .home .hsub .mode{z-index:96}
 .dialog .row .ok{color:var(--blue)}
 
 /* ---------- gacha ---------- */
-.coins{position:absolute;right:0;top:66px;z-index:5;background:var(--blue);color:#fff;border-radius:18px 0 0 18px;height:34px;padding:0 14px 0 6px;display:flex;align-items:center;gap:6px;font-family:var(--f-latin);font-weight:600;font-size:17px;font-variant-numeric:tabular-nums}
+.coins{position:absolute;right:0;top:86px;z-index:5;background:var(--blue);color:#fff;border-radius:18px 0 0 18px;height:34px;padding:0 14px 0 6px;display:flex;align-items:center;gap:6px;font-family:var(--f-latin);font-weight:600;font-size:17px;font-variant-numeric:tabular-nums}
 .coin{width:24px;height:24px;flex:none}
 .catrow{display:flex;align-items:center;justify-content:center;gap:10px;padding-top:30px}
 .cat{height:38px;min-width:124px;padding:0 22px;border-radius:19px;color:#fff;font-weight:800;font-size:17px;letter-spacing:.04em;transition:background .3s}
@@ -2291,7 +2291,7 @@ function showSplash(){
 }
 applyFrameColor();   // ショップで選んだ額縁の色
 // 公開サイトでは、ブラウザやホーム画面のアプリが古い版を覚えていても、新しい版が出ていたら自動で読み込み直す
-const BUILD = '20261207053418';
+const BUILD = '20261207053755';
 (function checkUpdate(){
   if (!/github\.io$/.test(location.hostname)) return;
   const run = () => fetch(location.pathname + '?nocache=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
