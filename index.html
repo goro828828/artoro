@@ -2290,6 +2290,17 @@ function showSplash(){
   el.querySelector('.sp-start').addEventListener('click', e => { e.stopPropagation(); if (started) return; started = true; el.classList.add('out'); Sound.unlock(); Sound.bgm(bgmName()); setTimeout(() => el.remove(), 600); });
 }
 applyFrameColor();   // ショップで選んだ額縁の色
+// 公開サイトでは、ブラウザやホーム画面のアプリが古い版を覚えていても、新しい版が出ていたら自動で読み込み直す
+const BUILD = '20261207053418';
+(function checkUpdate(){
+  if (!/github\.io$/.test(location.hostname)) return;
+  const run = () => fetch(location.pathname + '?nocache=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
+    const m = t.match(/const BUILD = '([^']+)'/); if (!m || m[1] === BUILD) return;
+    try { if (sessionStorage.getItem('artoro.reloaded') === m[1]) return; sessionStorage.setItem('artoro.reloaded', m[1]); } catch {}   // 同じ版で何度も読み込み直さない
+    location.replace(location.pathname + '?v=' + m[1]);
+  }).catch(() => {});
+  run(); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') run(); });
+})();
 showSplash();
 </script>
 
