@@ -1653,9 +1653,10 @@ function pageMuseum(P){
                     : `<div class="pickbar">${I.pin}<div><b>${where}</b></div></div>`;
       if (!pw) hint = '作品をタップして、もらう作品を選んでください。'; }
     owned.filter(o => !works.some(x => x.c === o)).forEach(o => works.unshift({ w:o.work, c:o }));
+    const ti = works.findIndex(x => x.thumb); if (ti > 0) works.unshift(...works.splice(ti, 1));   // サムネは必ず上段の左上（並びの先頭）
     title = `${a.name}の美術館`;
     ownerHTML = `<div class="wall-owner"><img src="${artistAv(a)}" alt=""><div><b>${esc(a.name)}</b><span>@${esc(a.handle)}・${works.length}作品</span></div></div>${pickHTML}`;
-  } else if (P.kind === 'mine'){ const al = S.albums.find(a => a.id === P.albumId) || S.albums[0]; P.albumId = al.id; works = albumWorks(al).map(w => ({ w, mine:true })); title = al.name; P._thumb = al.thumbId; P._al = al; }
+  } else if (P.kind === 'mine'){ const al = S.albums.find(a => a.id === P.albumId) || S.albums[0]; P.albumId = al.id; pinThumb(al); works = albumWorks(al).map(w => ({ w, mine:true })); title = al.name; P._thumb = al.thumbId; P._al = al; }
   else if (P.kind === 'place'){ works = coll().filter(c => c.source === 'pass' && c.place.name === P.place).map(c => ({ w:c.work, c })); title = P.place; }
   else { works = coll().filter(c => c.source === P.src && (UI.pfilter === 'all' || c.work.tags.includes(UI.pfilter))).map(c => ({ w:c.work, c })); title = '他人の作品'; }
   P._works = works;
@@ -2301,7 +2302,7 @@ function showSplash(){
 }
 applyFrameColor();   // ショップで選んだ額縁の色
 // 公開サイトでは、ブラウザやホーム画面のアプリが古い版を覚えていても、新しい版が出ていたら自動で読み込み直す
-const BUILD = '20261207054453';
+const BUILD = '20261207072401';
 (function checkUpdate(){
   if (!/github\.io$/.test(location.hostname)) return;
   const run = () => fetch(location.pathname + '?nocache=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
