@@ -108,15 +108,9 @@ img{display:block}
 .chead.shadow{box-shadow:0 2px 8px rgba(0,0,0,.06)}
 
 /* ---------- mode switch (pass <-> map) ---------- */
-.mode{width:76px;height:42px;position:relative;background:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:pointer;filter:drop-shadow(0 2px 6px rgba(181,216,15,.45));transition:filter .35s}
-.mode::before{content:"";position:absolute;top:7px;left:22px;width:54px;height:28px;border-radius:14px;background:linear-gradient(90deg,#A8D00A,#DDF27A);transition:left .35s cubic-bezier(.4,1.4,.5,1),background .35s}
-.mode .knob{position:absolute;top:0;left:0;width:42px;height:42px;border-radius:50%;background:#fff;border:5px solid var(--lime);box-sizing:border-box;display:grid;place-items:center;transition:transform .35s cubic-bezier(.4,1.4,.5,1),border-color .35s;box-shadow:inset 0 1px 3px rgba(0,0,0,.12)}
-.mode .knob svg{width:20px;height:20px}
-.mode[aria-checked="true"]{filter:drop-shadow(0 2px 6px rgba(74,155,245,.4))}
-.mode[aria-checked="true"]::before{left:0;background:linear-gradient(90deg,#8EC2FF,#3D8BF0)}
-.mode[aria-checked="true"] .knob{transform:translateX(34px);border-color:var(--blue)}
-.mode.drag .knob,.mode.drag::before{transition:none}
-.mode:active .knob{box-shadow:inset 0 1px 3px rgba(0,0,0,.12),0 0 0 6px rgba(0,0,0,.04)}
+.mode{width:96px;height:60px;position:relative;background:none;padding:0;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:pointer;margin:-6px -6px -6px 0}
+.mode svg.mtog{width:100%;height:100%;overflow:visible;display:block}
+.mode:active svg.mtog{transform:scale(.97);transition:transform .12s}
 .whiteout{position:fixed;inset:0;z-index:95;background:#fff;opacity:0;pointer-events:none;transition:opacity .28s ease}
 .whiteout.on{opacity:1}
 /* 切り替えの白い幕の間も、ヘッダー（ARTORO・お知らせ）、今日の作品の数、タブバーは幕の上に出したままにする */
@@ -1216,7 +1210,7 @@ function viewHome(){
   // ヘッダーはほかの画面と同じ「ARTORO」＋右上のお知らせ。その下に今日の作品の数と、作品／地図の切り替え
   const head = `<header class="chead"><button class="iconbtn l" data-act="shop" aria-label="ショップ">${I.bag}</button><div class="t brand">ARTORO</div><button class="iconbtn r" data-act="notifs" aria-label="お知らせ">${I.bell}${unread ? '<span class="dot"></span>' : ''}</button></header>
     <div class="hsub"><div class="today" id="todayLbl">${today ? '今日の作品' : '最近の作品'} <b>${list.length ? (map ? list.length : UI.carIndex + 1) + ' / ' + list.length : '0'}</b></div>
-      <button class="mode" role="switch" aria-checked="${map}" aria-label="地図で見る" data-act="mode"><span class="knob">${map ? I.mappin : I.phone}</span></button></div>`;
+      <button class="mode" role="switch" aria-checked="${map}" aria-label="地図で見る" data-act="mode">${modeSVG(map ? 1 : 0)}</button></div>`;
   if (map) return `<div class="app wrap pad-nav home">${head}${mapHTML()}</div>`;
   const body = list.length ? `<div class="car" id="car">${list.map((c, i) => `<button class="car-item" data-ci="${i}" aria-label="${esc(c.work.artist.name)}さんのサムネ「${esc(c.work.title)}」／美術館へ">${frame(c.work)}</button>`).join('')}</div>
       <div id="carInfo">${infoCard(list[UI.carIndex], { enc:true })}</div>`
@@ -1976,8 +1970,58 @@ function simulatePass(){
   S.passLog.count += added; if (s.notifyPass) notify(`${place.name}で${added}人とすれ違いました。美術館から好きな作品を1点ずつもらえます`, null, last.id);
   UI.carIndex = 0; save(); render(); toast(`${s.location === 'off' ? '' : place.name + 'で'}${added}人とすれ違いました`);
 }
-// ふつうのトグルと同じく、押した瞬間につまみが横に滑って色とアイコンが変わり、それから画面が切り替わる
-function setModeBtn(btn, map){ if (!btn) return; btn.setAttribute('aria-checked', map); btn.querySelector('.knob').innerHTML = map ? I.mappin : I.phone; }
+/* 作品／地図の切り替えボタン（デザイン画のとおり：大きな丸に白い窓、反対側に小さなふくらみ）。
+   切り替えると ①大きな丸が片側 → ②左右が同じ大きさのくびれた形で、窓が真ん中（アイコンは消える）→ ③反対側が大きな丸 と形が変わる。
+   p = 0 が作品（緑・左に額縁の窓）、p = 1 が地図（青・右にピンの窓）。形は2つの円をなめらかにつないだ輪郭（メタボール）で描く */
+const MODE_COL = { g: ['#C4E447', '#EEF9B2', '#CDEA5E'], b: ['#3A7DDF', '#C2DEFB', '#6CA7EC'] };
+const mixHex = (a, b, t) => '#' + [0, 2, 4].map(i => Math.round(parseInt(a.substr(i + 1, 2), 16) * (1 - t) + parseInt(b.substr(i + 1, 2), 16) * t).toString(16).padStart(2, '0')).join('');
+function modeShape(p){
+  const rA = 43 - 22 * p, rB = 21 + 22 * p, xA = 47, xB = 113, E = 1.35, f = (x, y) => (rA * rA / ((x - xA) ** 2 + y * y + 1e-6)) ** E + (rB * rB / ((x - xB) ** 2 + y * y + 1e-6)) ** E;
+  const edge = (inn, out) => { for (let k = 0; k < 24; k++){ const m = (inn + out) / 2; f(m, 0) >= 1 ? inn = m : out = m; } return (inn + out) / 2; };
+  const L = edge(xA, xA - rA - 12), R = edge(xB, xB + rB + 12), N = 56, top = [];
+  for (let k = 0; k <= N; k++){ const x = L + (R - L) * (1 - Math.cos(Math.PI * k / N)) / 2; let lo = 0, hi = 60;
+    if (f(x, 0) < 1){ top.push([x, 0]); continue; }
+    for (let j = 0; j < 22; j++){ const m = (lo + hi) / 2; f(x, m) >= 1 ? lo = m : hi = m; } top.push([x, lo]); }
+  const pts = [...top.map(([x, y]) => [x, 50 - y]), ...top.slice().reverse().map(([x, y]) => [x, 50 + y])];
+  return 'M' + pts.map(([x, y]) => `${x.toFixed(2)},${y.toFixed(2)}`).join('L') + 'Z';
+}
+// 窓の中のアイコン：額縁3つ（真ん中の大きな額縁＋左右に見切れた額縁）／ピン
+const MODE_FRAME = (() => { const fr = (x, y, W, H) => { const d = W * .06, k = W * .1;
+    const o = `M${x},${y}Q${x + W / 4},${y + d} ${x + W / 2},${y}Q${x + 3 * W / 4},${y + d} ${x + W},${y}Q${x + W - d},${y + H / 4} ${x + W},${y + H / 2}Q${x + W - d},${y + 3 * H / 4} ${x + W},${y + H}Q${x + 3 * W / 4},${y + H - d} ${x + W / 2},${y + H}Q${x + W / 4},${y + H - d} ${x},${y + H}Q${x + d},${y + 3 * H / 4} ${x},${y + H / 2}Q${x + d},${y + H / 4} ${x},${y}Z`;
+    return `<path d="${o}" fill="#2A0B0B"/>${[[x, y], [x + W, y], [x + W, y + H], [x, y + H]].map(([cx, cy]) => `<circle cx="${cx + (cx > x ? -k * .4 : k * .4)}" cy="${cy + (cy > y ? -k * .4 : k * .4)}" r="${k}" fill="#2A0B0B"/>`).join('')}`; };
+  return `<clipPath id="mfL"><rect x="-27" y="-20" width="7" height="40"/></clipPath><clipPath id="mfR"><rect x="20" y="-20" width="7" height="40"/></clipPath>
+    <g clip-path="url(#mfL)"><g>${fr(-36, -15, 20, 30)}</g><rect x="-23" y="-11" width="5" height="22" fill="#DDEEFB"/></g>
+    <g clip-path="url(#mfR)">${fr(16, -15, 20, 30)}<rect x="18" y="-11" width="5" height="22" fill="#DDEEFB"/></g>
+    ${fr(-15, -19, 30, 38)}<rect x="-10.5" y="-14" width="21" height="28" rx="1.5" fill="#DDEEFB"/>
+    <path d="M-9,8 L5,-12 M-6.5,10.5 L8,-9.5" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".9"/>`; })();
+const MODE_PIN = `<path d="M-6.5,0.5 A16,7 0 1 0 6.5,0.5" fill="none" stroke="#666" stroke-width="3.4" transform="translate(0,6)"/>
+  <path d="M-1.4,-7 L1.4,-7 L0.6,8 Q0,10 -0.6,8 Z" fill="#666"/><circle cx="0" cy="-12" r="7.5" fill="#EE6448"/><circle cx="-1.8" cy="-14" r="2.4" fill="#fff"/>`;
+function modeSVG(p){
+  return `<svg class="mtog" viewBox="0 0 160 100" aria-hidden="true"><defs><linearGradient id="mgrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0"/><stop offset="1"/></linearGradient>
+    <filter id="msh" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="0" dy="4" stdDeviation="4" flood-opacity=".18"/></filter>
+    <radialGradient id="mdisc" cx=".5" cy=".35" r=".7"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#EEF3F5"/></radialGradient></defs>
+    <path class="mb" filter="url(#msh)" stroke-width="3.2"/><circle class="mring" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="4.5"/><circle class="md" fill="url(#mdisc)"/>
+    <g class="mi mf">${MODE_FRAME}</g><g class="mi mp">${MODE_PIN}</g></svg>`.replace('<svg', `<svg data-p="${p}"`);
+}
+function paintMode(btn, p){
+  const svg = btn?.querySelector('svg.mtog'); if (!svg) return; svg.dataset.p = p;
+  const c = i => mixHex(MODE_COL.g[i], MODE_COL.b[i], p), st = svg.querySelectorAll('#mgrad stop');
+  st[0].setAttribute('stop-color', c(0)); st[1].setAttribute('stop-color', c(1));
+  const body = svg.querySelector('.mb'); body.setAttribute('d', modeShape(p)); body.setAttribute('fill', 'url(#mgrad)'); body.setAttribute('stroke', c(2));
+  const cx = 47 + 66 * p, r = 30.5 - 7 * Math.sin(Math.PI * p);
+  [['.md', r], ['.mring', r + 2.6]].forEach(([q, rr]) => { const e = svg.querySelector(q); e.setAttribute('cx', cx); e.setAttribute('cy', 50); e.setAttribute('r', rr); });
+  const sc = r / 29, fa = Math.max(0, 1 - p / .32), pa = Math.max(0, (p - .68) / .32);
+  svg.querySelector('.mf').setAttribute('transform', `translate(${cx},50) scale(${(sc * (.7 + .3 * fa)).toFixed(3)})`); svg.querySelector('.mf').setAttribute('opacity', fa);
+  svg.querySelector('.mp').setAttribute('transform', `translate(${cx},50) scale(${(sc * (.7 + .3 * pa)).toFixed(3)})`); svg.querySelector('.mp').setAttribute('opacity', pa);
+}
+function animMode(btn, to, dur = 560){
+  const svg = btn?.querySelector('svg.mtog'); if (!svg) return; const from = +svg.dataset.p || 0; cancelAnimationFrame(animMode.raf);
+  if (reduced){ paintMode(btn, to); return; }
+  const t0 = performance.now(), ease = t => t < .5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
+  const step = now => { const t = Math.min(1, (now - t0) / dur); paintMode(btn, from + (to - from) * ease(t)); if (t < 1) animMode.raf = requestAnimationFrame(step); };
+  animMode.raf = requestAnimationFrame(step);
+}
+function setModeBtn(btn, map){ if (!btn) return; btn.setAttribute('aria-checked', map); animMode(btn, map ? 1 : 0); }
 function switchMode(){
   if (UI.modeBusy) return; UI.modeBusy = true;
   const next = UI.homeMode === 'pass' ? 'map' : 'pass';
@@ -1985,22 +2029,20 @@ function switchMode(){
   const wo = $('#whiteout'); const go = () => { UI.homeMode = next; UI.selPin = null; render(); };
   if (reduced){ go(); UI.modeBusy = false; return; }
   document.body.classList.add('wo'); clearTimeout(switchMode.t);
-  setTimeout(() => wo.classList.add('on'), 120);
-  setTimeout(() => { go(); setTimeout(() => { wo.classList.remove('on'); UI.modeBusy = false; switchMode.t = setTimeout(() => document.body.classList.remove('wo'), 300); }, 60); }, 420);
+  setTimeout(() => wo.classList.add('on'), 180);
+  setTimeout(() => { go(); setTimeout(() => { wo.classList.remove('on'); UI.modeBusy = false; switchMode.t = setTimeout(() => document.body.classList.remove('wo'), 300); }, 60); }, 600);
 }
-// つまみを指でつかんで左右にスライドしても切り替えられる。半分より向こうで離すと切り替わり、手前なら元に戻る
+// ボタンを指でつかんで左右にスライドしても切り替えられる（形も指に合わせて変わる）。半分より向こうで離すと切り替わり、手前なら元に戻る
 function bindModeSwitch(){
-  const btn = $('.mode'); if (!btn) return; const knob = btn.querySelector('.knob'), MAX = 34;
+  const btn = $('.mode'); if (!btn) return; paintMode(btn, UI.homeMode === 'map' ? 1 : 0); const MAX = 46;
   let id = null, sx = 0, base = 0, pos = 0, moved = false;
   btn.addEventListener('pointerdown', e => { if (UI.modeBusy) return; id = e.pointerId; sx = e.clientX; base = btn.getAttribute('aria-checked') === 'true' ? MAX : 0; pos = base; moved = false; try { btn.setPointerCapture(id); } catch {} });
   btn.addEventListener('pointermove', e => { if (e.pointerId !== id) return; const dx = e.clientX - sx; if (!moved && Math.abs(dx) < 4) return;
-    if (!moved){ moved = true; btn.classList.add('drag'); }
-    pos = Math.max(0, Math.min(MAX, base + dx)); knob.style.transform = `translateX(${pos}px)`;
-    const on = pos > MAX / 2; btn.style.setProperty('--x', pos); btn.classList.toggle('half', on); });
-  const up = e => { if (e.pointerId !== id) return; id = null; if (!moved) return; btn.classList.remove('drag', 'half'); knob.style.transform = '';
+    moved = true; cancelAnimationFrame(animMode.raf); pos = Math.max(0, Math.min(MAX, base + dx)); paintMode(btn, pos / MAX); });
+  const up = e => { if (e.pointerId !== id) return; id = null; if (!moved) return;
     const want = pos > MAX / 2, cur = base === MAX;
     btn.dataset.skip = '1'; setTimeout(() => delete btn.dataset.skip, 350);
-    if (want !== cur){ Sound.se('modeSwitch'); switchMode(); } };
+    if (want !== cur){ Sound.se('modeSwitch'); switchMode(); } else animMode(btn, cur ? 1 : 0, 260); };
   btn.addEventListener('pointerup', up); btn.addEventListener('pointercancel', up);
 }
 async function readImage(file){
