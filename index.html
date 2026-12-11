@@ -1170,7 +1170,7 @@ const thumbWork = () => S.myWorks.find(w => w.id === S.thumbId);
 const albumWorks = al => al.workIds.map(id => S.myWorks.find(w => w.id === id)).filter(Boolean);
 const thumbAlbum = () => passAlbum();
 const meAv = () => art(S.me.avatarSeed, 0, [1,1], 140);
-const artistAv = a => { const r = REAL_BY[a.handle]; return r && r.icon ? `img/works/${r.dir}/${r.icon}` : art(hash(a.handle), 0, [1,1], 120); };
+const artistAv = a => { const r = REAL_BY[a.handle]; return r && r.icon ? `img/works/${r.dir}/${r.icon}?v=2` : art(hash(a.handle), 0, [1,1], 120); };
 function homeItems(){ const t = todayKey(); const passes = encs(); const today = passes.filter(c => todayKey(new Date(c.at)) === t); return { list: today.length ? today : passes.slice(0, 8), today: !!today.length }; }
 
 /* ================= shared pieces ================= */
@@ -2395,7 +2395,7 @@ function showSplash(){
 }
 applyFrameColor();   // ショップで選んだ額縁の色
 // 公開サイトでは、ブラウザやホーム画面のアプリが古い版を覚えていても、新しい版が出ていたら自動で読み込み直す
-const BUILD = '20261211154101';
+const BUILD = '20261211154706';
 (function checkUpdate(){
   if (!/github\.io$/.test(location.hostname)) return;
   const run = () => fetch(location.pathname + '?nocache=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
