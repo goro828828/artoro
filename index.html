@@ -1043,6 +1043,14 @@ const REAL_ARTISTS = [
   { name:'かんちゃん', handle:'kanchan', dir:'kanchan', works:[
     ['01.jpg','宮崎サンメッセモアイ像',['デジタルアート','イラスト'],[1100,1100]], ['02.jpg','鍋ヶ滝公園',['デジタルアート','風景'],[1100,1100]],
     ['03.jpg','',['デジタルアート','イラスト'],[778,1100]] ] },
+  // 木下遥基さん。「摩虎羅」は呪術廻戦の正式名称にした。フォルダに入っていなかった2点はタイトルなし（「無題」）
+  { name:'木下遥基', handle:'kinoshita', dir:'kinoshita', works:[
+    ['01.jpg','八握剣異戒神将魔虚羅',['ファンアート','呪術廻戦','イラスト'],[816,568]], ['02.jpg','まこら',['ファンアート','呪術廻戦','イラスト'],[855,731]],
+    ['03.jpg','GOD S.U',['デジタルアート','イラスト'],[818,1100]], ['04.jpg','',['デジタルアート','イラスト'],[818,1100]],
+    ['05.jpg','',['デジタルアート','イラスト'],[736,449]] ] },
+  // SSRさん。作品1点だけの単独アカウント
+  { name:'SSR', handle:'ssr', dir:'ssr', works:[
+    ['01.jpg','SSR',['写真'],[777,1100]] ] },
   // RAVIさんは、送ってもらったフォルダごとに別のアカウントにする（表示されるユーザーネームはどれも同じ）
   { handle:'RAVI__1010', name:'RAVI', dir:'ravi', icon:'icon.jpg', link:{ url:'https://x.com/RAVI__1010', label:'x.com/RAVI__1010' }, works:[   // Roost
     ['01.jpg','Roost',['コンセプトアート','デジタルアート'],[1100,619]] ] },
@@ -2462,7 +2470,7 @@ function showSplash(){
 }
 applyFrameColor();   // ショップで選んだ額縁の色
 // 公開サイトでは、ブラウザやホーム画面のアプリが古い版を覚えていても、新しい版が出ていたら自動で読み込み直す
-const BUILD = '20261211170606';
+const BUILD = '20261211171144';
 (function checkUpdate(){
   if (!/github\.io$/.test(location.hostname)) return;
   const run = () => fetch(location.pathname + '?nocache=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
