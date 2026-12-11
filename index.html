@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="ARTORO（アートロ）｜すれ違いで作品を交換するアプリのWeb版デモ">
 <meta name="theme-color" content="#FFFFFF">
+<meta name="robots" content="noai, noimageai">   <!-- 提供作品をAIの学習に使わないでほしい、という意思表示 -->
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23F4553B'/%3E%3Ctext x='32' y='44' font-family='Arial' font-weight='700' font-size='34' text-anchor='middle' fill='white'%3EA%3C/text%3E%3C/svg%3E">
 <title>ARTORO</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -472,6 +473,7 @@ body.wo .home .hsub .mode{z-index:96}
 .splash.p5 .sp-start{pointer-events:auto;animation:spStartIn .5s ease forwards,spBlink 1.8s .5s ease-in-out infinite}
 @keyframes spStartIn{from{opacity:0;transform:translate(-50%,10px)}to{opacity:1;transform:translateX(-50%)}}
 @keyframes spBlink{0%,100%{opacity:1}50%{opacity:.4}}
+.info .credit{margin-top:6px;font-size:11px;color:#8a8a8a;letter-spacing:.02em}
 </style>
 
 <style>body{margin:0}[hidden]{display:none!important}</style>
@@ -1150,7 +1152,7 @@ function infoCard(c, opts = {}){
     <div class="ttl">${esc(w.title)}</div>
     ${w.desc ? `<p class="cap ${opts.full ? 'full' : ''}">${esc(w.desc)}</p>` : ''}
     <div class="tags">${w.tags.map(t => `<span class="tag">#${esc(t)}</span>`).join('')}</div>
-    <div class="meta">${placeBit}<span>${jdate(c.at || w.at)}</span>${w.artist ? `<span>@${esc(w.artist.handle)}</span>` : ''}</div>${opts.enc ? encStatus(c) : ''}</div>`;
+    <div class="meta">${placeBit}<span>${jdate(c.at || w.at)}</span>${w.artist ? `<span>@${esc(w.artist.handle)}</span>` : ''}</div>${isReal(w.artist) ? `<div class="credit">© ${esc(w.artist.name)}　作品の無断転載・AI学習への利用を禁止します</div>` : ''}${opts.enc ? encStatus(c) : ''}</div>`;
 }
 // すれ違った相手のサムネの下に出す「もらえる／もらった」表示
 function encStatus(e){
@@ -2335,7 +2337,7 @@ function showSplash(){
 }
 applyFrameColor();   // ショップで選んだ額縁の色
 // 公開サイトでは、ブラウザやホーム画面のアプリが古い版を覚えていても、新しい版が出ていたら自動で読み込み直す
-const BUILD = '20261211144643';
+const BUILD = '20261211145417';
 (function checkUpdate(){
   if (!/github\.io$/.test(location.hostname)) return;
   const run = () => fetch(location.pathname + '?nocache=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
