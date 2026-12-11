@@ -990,10 +990,29 @@ function frame(w, opts = {}){
 }
 
 /* ================= sample world ================= */
-const TAGS = ['イラスト','水彩画','油彩画','デジタルアート','オリジナル','ファンアート','ドット絵','抽象画','風景','写真','版画','キャラクター'];
+const TAGS = ['イラスト','水彩画','油彩画','デジタルアート','オリジナル','ファンアート','ドット絵','抽象画','デッサン','風景','写真','版画','キャラクター'];
 const STYLE_BY_TAG = { '水彩画':[2,3],'油彩画':[5],'抽象画':[0,1],'風景':[3],'写真':[3],'ドット絵':[4],'版画':[1],'デジタルアート':[0,1,4],'イラスト':[0,3,5],'キャラクター':[4] };
 const ASPECTS = [[4,5],[4,5],[3,4],[1,1],[4,3],[3,2]];
+// 実際に作品を提供してもらった作家。作品の画像は img/works/<フォルダ>/ に置く（先頭の作品がサムネ）
+const REAL_ARTISTS = [
+  { name:'こむこむ', handle:'komukomu', dir:'komukomu', works:[
+    ['01.jpg','赤い部屋',['デジタルアート','イラスト'],[1068,1100]], ['02.jpg','星の袖',['水彩画','イラスト'],[883,1100]],
+    ['03.jpg','夜空の笑顔',['水彩画','ファンアート'],[1100,1100]], ['04.jpg','紅白',['水彩画','ファンアート'],[825,1100]],
+    ['05.jpg','青の横顔',['水彩画','イラスト'],[1100,1100]], ['06.jpg','牛骨と石膏像',['油彩画'],[1100,890]],
+    ['07.jpg','球体',['デッサン'],[1100,1100]], ['08.jpg','霧吹き',['デッサン'],[772,1100]],
+    ['09.jpg','グラスとスプーン',['デッサン'],[1100,758]], ['10.jpg','にじむ肖像',['水彩画'],[889,1100]],
+    ['11.jpg','赤髪の青年',['デジタルアート','イラスト'],[801,1100]], ['12.jpg','社会人の日常',['オリジナル','イラスト'],[1094,1100]],
+    ['13.jpg','社会人の日常',['オリジナル','イラスト'],[1100,904]], ['14.jpg','社会人の日常',['オリジナル','イラスト'],[766,1100]],
+    ['15.jpg','社会人の日常',['オリジナル','イラスト'],[1100,1093]] ] },
+];
+const REAL_BY = Object.fromEntries(REAL_ARTISTS.map(a => [a.handle, a]));
+const isReal = a => !!(a && REAL_BY[a.handle]);
+const artistInfo = a => { const r = a && REAL_BY[a.handle]; return r ? { name: r.name, handle: r.handle, ...(r.link ? { link: r.link } : {}) } : a; };
+// 実在の作家の美術館：提供された作品をそのまま並べる（日付は作品ごとに固定）
+function realMuseum(a){ const r = REAL_BY[a.handle], info = artistInfo(r);
+  return r.works.map(([f, title, tags, aspect], i) => ({ id: r.handle + ':' + i, img: `img/works/${r.dir}/${f}`, aspect, title, desc: '', tags: tags.slice(), artist: info, at: Date.parse('2026-11-01T10:00:00+09:00') + i * 86400e3 })); }
 const ARTISTS = [
+  ...REAL_ARTISTS.map(artistInfo),
   {name:'霧島ねね',handle:'nene_kirishima'},{name:'みなと',handle:'minato.draws'},{name:'Sora Ito',handle:'sora_ito'},
   {name:'pino',handle:'pino_pixel'},{name:'藍',handle:'ai_indigo'},{name:'mochi',handle:'mochi_draws'},
   {name:'Hal',handle:'hal.prints'},{name:'夜行',handle:'yako_nightwalk'},{name:'つむぎ',handle:'tsumugi_art'},
@@ -1009,10 +1028,17 @@ function makeWork(r = Math.random, artist, tagPool){
   const tags = [tagPool && tagPool.length ? pick(tagPool, r) : pick(TAGS, r)];
   for (const t of [pick(TAGS, r), 'オリジナル']) if (r() < .55 && !tags.includes(t)) tags.push(t);
   const styles = STYLE_BY_TAG[tags[0]] || [0,1,2,3,4,5];
-  return { id: uid(), seed: Math.floor(r()*1e9), style: pick(styles, r), aspect: pick(ASPECTS, r), title: pick(TITLES, r), desc: pick(DESCS, r), tags, artist: artist || pick(ARTISTS, r), at: Date.now() - Math.floor(r()*90)*86400e3 };
+  let a = artist || pick(ARTISTS, r);
+  if (isReal(a)){   // 実在の作家は、提供された作品の中から選ぶ（ジャンルが合う作品がなければ別の作家にする）
+    const ws = realMuseum(a), ok = tagPool && tagPool.length ? ws.filter(w => w.tags.some(t => tagPool.includes(t))) : ws;
+    if (ok.length) return { ...pick(ok, r) };
+    if (!artist) { let k = 0; do { a = pick(ARTISTS, r); } while (isReal(a) && ++k < 30); }
+  }
+  return { id: uid(), seed: Math.floor(r()*1e9), style: pick(styles, r), aspect: pick(ASPECTS, r), title: pick(TITLES, r), desc: pick(DESCS, r), tags, artist: a, at: Date.now() - Math.floor(r()*90)*86400e3 };
 }
 // An artist's museum: a fixed set of works; the first is their current pass thumbnail
 function museumOf(artist){
+  if (isReal(artist)) return realMuseum(artist);
   const r = rng(hash(artist.handle)); const n = 4 + Math.floor(r()*4); const list = [];
   for (let i = 0; i < n; i++){ const w = makeWork(r, artist); w.id = artist.handle + ':' + i; list.push(w); }
   return list;
@@ -1066,6 +1092,13 @@ function seedState(){
 let S; try { S = JSON.parse(localStorage.getItem(KEY)); } catch(e){ S = null; }
 if (!S || !S.me) S = seedState();
 migrateArt(); S.demoPlace = 'osakageidai';
+// 実在の作家が加わったら、前から使っている人のデータにも、その人との「すれ違い」を1件足す
+(function addRealEncounters(){ let added = false; S.realSeen ||= [];
+  REAL_ARTISTS.forEach((r, i) => { if (S.realSeen.includes(r.handle)) return; S.realSeen.push(r.handle); added = true;
+    if ((S.encounters || []).some(e => e.work.artist.handle === r.handle)) return;
+    (S.encounters ||= []).push({ id: uid(), source:'pass', place: PLACES[0], at: Date.now() - (i + 1) * 60e3, work: realMuseum(r)[0], pickedId: null }); });
+  if (added) try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){}
+})();
 (S.encounters || []).forEach(e => { e.place = PLACES[0]; }); (S.collection || []).forEach(c => { if (c.place) c.place = PLACES[0]; });
 if (!S.myWorks.some(w => w.id === S.thumbId)) S.thumbId = S.myWorks[0]?.id || null;
 // マイ美術館は展示室（タブ）に分かれる。作品の並び順は展示室ごとに持つ
@@ -1115,7 +1148,7 @@ function infoCard(c, opts = {}){
   const placeBit = c.source === 'pass' ? `<span class="pass">${I.pin}${loc === 'off' ? 'すれ違い' : esc(c.place.name)}</span>` : c.source === 'gacha' ? `<span class="gacha">${I.gacha}ガチャ</span>` : '';
   return `<div class="info">
     <div class="ttl">${esc(w.title)}</div>
-    <p class="cap ${opts.full ? 'full' : ''}">${esc(w.desc)}</p>
+    ${w.desc ? `<p class="cap ${opts.full ? 'full' : ''}">${esc(w.desc)}</p>` : ''}
     <div class="tags">${w.tags.map(t => `<span class="tag">#${esc(t)}</span>`).join('')}</div>
     <div class="meta">${placeBit}<span>${jdate(c.at || w.at)}</span>${w.artist ? `<span>@${esc(w.artist.handle)}</span>` : ''}</div>${opts.enc ? encStatus(c) : ''}</div>`;
 }
@@ -2302,7 +2335,7 @@ function showSplash(){
 }
 applyFrameColor();   // ショップで選んだ額縁の色
 // 公開サイトでは、ブラウザやホーム画面のアプリが古い版を覚えていても、新しい版が出ていたら自動で読み込み直す
-const BUILD = '20261207072401';
+const BUILD = '20261211144643';
 (function checkUpdate(){
   if (!/github\.io$/.test(location.hostname)) return;
   const run = () => fetch(location.pathname + '?nocache=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
