@@ -1009,18 +1009,43 @@ const REAL_ARTISTS = [
     ['15.jpg','社会人の日常',['オリジナル','イラスト'],[1100,1093]] ] },
   { name:'RAVI', handle:'RAVI__1010', dir:'ravi', icon:'icon.jpg', link:{ url:'https://x.com/RAVI__1010', label:'x.com/RAVI__1010' }, works:[
     ['01.jpg','Roost',['コンセプトアート','デジタルアート'],[1100,619]],
-    ['02.jpg','逆鱗',['コンセプトアート','デジタルアート'],[856,1100]], ['03.jpg','逆鱗',['コンセプトアート','デジタルアート'],[1100,600]],
-    ['04.jpg','逆鱗',['コンセプトアート','デジタルアート'],[818,394]], ['05.jpg','逆鱗',['コンセプトアート','デジタルアート'],[1039,611]],
+    ['14.jpg','炎の扇',['デジタルアート','イラスト'],[720,508]],
+    ['02.jpg','逆鱗',['コンセプトアート','デジタルアート'],[856,1100]],
+    ['03.jpg','逆鱗',['コンセプトアート','デジタルアート'],[1100,600]],
+    ['04.jpg','逆鱗',['コンセプトアート','デジタルアート'],[818,394]],
+    ['05.jpg','逆鱗',['コンセプトアート','デジタルアート'],[1039,611]],
     ['06.jpg','逆鱗',['コンセプトアート','デジタルアート'],[720,485]],
-    ['07.jpg','サマエル',['コンセプトアート','デジタルアート'],[720,619]], ['08.jpg','サマエル',['コンセプトアート','デジタルアート'],[1056,605]],
-    ['09.jpg','サマエル',['コンセプトアート','デジタルアート'],[812,394]], ['10.jpg','サマエル',['コンセプトアート','デジタルアート'],[1100,615]],
-    ['11.jpg','エントロピー',['コンセプトアート','デジタルアート'],[779,394]], ['12.jpg','エントロピー',['コンセプトアート','デジタルアート'],[720,509]],
+    ['07.jpg','サマエル',['コンセプトアート','デジタルアート'],[720,619]],
+    ['08.jpg','サマエル',['コンセプトアート','デジタルアート'],[1056,605]],
+    ['09.jpg','サマエル',['コンセプトアート','デジタルアート'],[812,394]],
+    ['10.jpg','サマエル',['コンセプトアート','デジタルアート'],[1100,615]],
+    ['11.jpg','エントロピー',['コンセプトアート','デジタルアート'],[779,394]],
+    ['12.jpg','エントロピー',['コンセプトアート','デジタルアート'],[720,509]],
     ['13.jpg','エントロピー',['コンセプトアート','デジタルアート'],[720,509]],
-    ['14.jpg','炎の扇',['デジタルアート','イラスト'],[720,508]], ['15.jpg','雪原の灯',['デジタルアート','イラスト'],[720,498]],
+    ['15.jpg','雪原の灯',['デジタルアート','イラスト'],[720,498]],
+    ['16.jpg','黒の剣士',['デジタルアート','イラスト'],[776,1100]] ] },
+  // 同じRAVIさんで、サムネだけ「逆鱗」（龍をまとった人）にしたもう1つのアカウント
+  { name:'RAVI', handle:'RAVI__1010_b', shown:'RAVI__1010', dir:'ravi', icon:'icon.jpg', link:{ url:'https://x.com/RAVI__1010', label:'x.com/RAVI__1010' }, works:[
+    ['02.jpg','逆鱗',['コンセプトアート','デジタルアート'],[856,1100]],
+    ['01.jpg','Roost',['コンセプトアート','デジタルアート'],[1100,619]],
+    ['14.jpg','炎の扇',['デジタルアート','イラスト'],[720,508]],
+    ['03.jpg','逆鱗',['コンセプトアート','デジタルアート'],[1100,600]],
+    ['04.jpg','逆鱗',['コンセプトアート','デジタルアート'],[818,394]],
+    ['05.jpg','逆鱗',['コンセプトアート','デジタルアート'],[1039,611]],
+    ['06.jpg','逆鱗',['コンセプトアート','デジタルアート'],[720,485]],
+    ['07.jpg','サマエル',['コンセプトアート','デジタルアート'],[720,619]],
+    ['08.jpg','サマエル',['コンセプトアート','デジタルアート'],[1056,605]],
+    ['09.jpg','サマエル',['コンセプトアート','デジタルアート'],[812,394]],
+    ['10.jpg','サマエル',['コンセプトアート','デジタルアート'],[1100,615]],
+    ['11.jpg','エントロピー',['コンセプトアート','デジタルアート'],[779,394]],
+    ['12.jpg','エントロピー',['コンセプトアート','デジタルアート'],[720,509]],
+    ['13.jpg','エントロピー',['コンセプトアート','デジタルアート'],[720,509]],
+    ['15.jpg','雪原の灯',['デジタルアート','イラスト'],[720,498]],
     ['16.jpg','黒の剣士',['デジタルアート','イラスト'],[776,1100]] ] },
 ];
 const REAL_BY = Object.fromEntries(REAL_ARTISTS.map(a => [a.handle, a]));
 const isReal = a => !!(a && REAL_BY[a.handle]);
+const shownHandle = a => REAL_BY[a.handle]?.shown || a.handle;   // 画面に出すユーザーネーム（同じ人の2つ目のアカウントは同じ表示）
 const artistInfo = a => { const r = a && REAL_BY[a.handle]; return r ? { name: r.name, handle: r.handle, ...(r.link ? { link: r.link } : {}) } : a; };
 // 実在の作家の美術館：提供された作品をそのまま並べる（日付は作品ごとに固定）
 function realMuseum(a){ const r = REAL_BY[a.handle], info = artistInfo(r);
@@ -1111,6 +1136,7 @@ migrateArt(); S.demoPlace = 'osakageidai';
   REAL_ARTISTS.forEach((r, i) => { if (S.realSeen.includes(r.handle)) return; S.realSeen.push(r.handle); added = true;
     if ((S.encounters || []).some(e => e.work.artist.handle === r.handle)) return;
     (S.encounters ||= []).push({ id: uid(), source:'pass', place: PLACES[0], at: Date.now() - (i + 1) * 60e3, work: realMuseum(r)[0], pickedId: null }); });
+  (S.encounters || []).forEach(e => { if (isReal(e.work.artist) && !e.pickedId && e.work.id !== realMuseum(e.work.artist)[0].id){ e.work = realMuseum(e.work.artist)[0]; added = true; } });   // サムネが変わったら差し替える
   if (added) try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){}
 })();
 (S.encounters || []).forEach(e => { e.place = PLACES[0]; }); (S.collection || []).forEach(c => { if (c.place) c.place = PLACES[0]; });
@@ -1164,7 +1190,7 @@ function infoCard(c, opts = {}){
     <div class="ttl">${esc(w.title)}</div>
     ${w.desc ? `<p class="cap ${opts.full ? 'full' : ''}">${esc(w.desc)}</p>` : ''}
     <div class="tags">${w.tags.map(t => `<span class="tag">#${esc(t)}</span>`).join('')}</div>
-    <div class="meta">${placeBit}<span>${jdate(c.at || w.at)}</span>${w.artist ? `<span>@${esc(w.artist.handle)}</span>` : ''}</div>${isReal(w.artist) ? `<div class="credit">© ${esc(w.artist.name)}　作品の無断転載・AI学習への利用を禁止します</div>` : ''}${opts.enc ? encStatus(c) : ''}</div>`;
+    <div class="meta">${placeBit}<span>${jdate(c.at || w.at)}</span>${w.artist ? `<span>@${esc(shownHandle(w.artist))}</span>` : ''}</div>${isReal(w.artist) ? `<div class="credit">© ${esc(w.artist.name)}　作品の無断転載・AI学習への利用を禁止します</div>` : ''}${opts.enc ? encStatus(c) : ''}</div>`;
 }
 // すれ違った相手のサムネの下に出す「もらえる／もらった」表示
 function encStatus(e){
@@ -1620,7 +1646,7 @@ function revealHTML(w, sub, btns, label){
 }
 function showResult(){
   const p = UI.pending; if (!p) return; const { c, cat } = p, w = c.work;
-  $('#fx').innerHTML = revealHTML(w, `${esc(w.artist.name)}（@${esc(w.artist.handle)}）・${esc(cat.label)}`,
+  $('#fx').innerHTML = revealHTML(w, `${esc(w.artist.name)}（@${esc(shownHandle(w.artist))}）・${esc(cat.label)}`,
     `<button class="pbtn" data-act="fxClose">閉じる</button><button class="pbtn blue" data-act="fxMuseum" data-cid="${c.id}">美術館を見る</button>`, 'ガチャの結果');
   Sound.se('sparkle', reduced ? 0 : 1.3);
   $('#stage')?.classList.remove('spin');
@@ -1702,7 +1728,7 @@ function pageMuseum(P){
     owned.filter(o => !works.some(x => x.c === o)).forEach(o => works.unshift({ w:o.work, c:o }));
     const ti = works.findIndex(x => x.thumb); if (ti > 0) works.unshift(...works.splice(ti, 1));   // サムネは必ず上段の左上（並びの先頭）
     title = `${a.name}の美術館`;
-    ownerHTML = `<div class="wall-owner"><img src="${artistAv(a)}" alt=""><div><b>${esc(a.name)}</b><span>@${esc(a.handle)}・${works.length}作品</span></div>${REAL_BY[a.handle]?.link ? `<a class="olink" href="${esc(REAL_BY[a.handle].link.url)}" target="_blank" rel="noopener">${esc(REAL_BY[a.handle].link.label)}</a>` : ''}</div>${pickHTML}`;
+    ownerHTML = `<div class="wall-owner"><img src="${artistAv(a)}" alt=""><div><b>${esc(a.name)}</b><span>@${esc(shownHandle(a))}・${works.length}作品</span></div>${REAL_BY[a.handle]?.link ? `<a class="olink" href="${esc(REAL_BY[a.handle].link.url)}" target="_blank" rel="noopener">${esc(REAL_BY[a.handle].link.label)}</a>` : ''}</div>${pickHTML}`;
   } else if (P.kind === 'mine'){ const al = S.albums.find(a => a.id === P.albumId) || S.albums[0]; P.albumId = al.id; pinThumb(al); works = albumWorks(al).map(w => ({ w, mine:true })); title = al.name; P._thumb = al.thumbId; P._al = al; }
   else if (P.kind === 'place'){ works = coll().filter(c => c.source === 'pass' && c.place.name === P.place).map(c => ({ w:c.work, c })); title = P.place; }
   else { works = coll().filter(c => c.source === P.src && (UI.pfilter === 'all' || c.work.tags.includes(UI.pfilter))).map(c => ({ w:c.work, c })); title = '他人の作品'; }
@@ -1795,7 +1821,7 @@ function pageDetail(P){
       <div class="dimg"><img src="${src(w)}" alt="${esc(w.title)}"></div>
       ${infoCard(c || w, { full:true })}
       ${place}
-      ${P.from !== 'artist' ? `<button class="byline" data-act="toArtist"><img src="${artistAv(w.artist)}" alt=""><div><b>${esc(w.artist.name)}</b><br><span>@${esc(w.artist.handle)}の美術館を見る</span></div>${I.chev}</button>` : ''}
+      ${P.from !== 'artist' ? `<button class="byline" data-act="toArtist"><img src="${artistAv(w.artist)}" alt=""><div><b>${esc(w.artist.name)}</b><br><span>@${esc(shownHandle(w.artist))}の美術館を見る</span></div>${I.chev}</button>` : ''}
     </div>
     <div class="pillbtns"><button class="pbtn" data-act="back">戻る</button>${c ? `<button class="pbtn red" data-act="askDelete">削除する</button>` : canPick ? `<button class="pbtn blue" data-act="askPick">この作品をもらう</button>` : ''}</div>`);
 }
@@ -1836,7 +1862,7 @@ function pageSettings(P){
       <p class="help">ブラウザの決まりで、最初に画面をタップしたときから音が鳴ります。スマホのマナーモードでは鳴らないことがあります。</p>`);
   if (p === 'notify') return shell('お知らせ', `${trow(s.notifyPass,'tNotifyPass','すれ違い','誰かとすれ違って作品が届いたとき')}${trow(s.notifyGacha,'tNotifyGacha','ガチャ','ガチャで作品が届いたとき')}`);
   if (p === 'privacy') return shell('アカウントのプライバシー', trow(S.me.private,'tPrivate','非公開アカウント','オンにすると、あなたの美術館はすれ違った人だけが見られます。すれ違いで届くサムネはこれまでどおり届きます。'));
-  if (p === 'blocked') return shell('ブロック済み', S.blocked.length ? S.blocked.map(b => `<div class="srow"><img src="${artistAv(b)}" alt="" style="width:36px;height:36px;border-radius:50%"><span class="lbl">${esc(b.name)}<small>@${esc(b.handle)}</small></span><button class="editbtn" data-unblock="${esc(b.handle)}">ブロックを解除</button></div>`).join('') : '<div class="empty">ブロックしている人はいません。作品の「削除する」からブロックできます。</div>');
+  if (p === 'blocked') return shell('ブロック済み', S.blocked.length ? S.blocked.map(b => `<div class="srow"><img src="${artistAv(b)}" alt="" style="width:36px;height:36px;border-radius:50%"><span class="lbl">${esc(b.name)}<small>@${esc(shownHandle(b))}</small></span><button class="editbtn" data-unblock="${esc(b.handle)}">ブロックを解除</button></div>`).join('') : '<div class="empty">ブロックしている人はいません。作品の「削除する」からブロックできます。</div>');
   if (p === 'data'){ const bytes = (() => { try { return (localStorage.getItem(KEY) || '').length; } catch(e){ return 0; } })();
     return shell('データとストレージ', `<dl class="kv"><dt>すれ違った人</dt><dd>${(S.encounters || []).length}人</dd><dt>受け取った作品</dt><dd>${S.collection.length}点</dd><dt>マイ美術館</dt><dd>${S.myWorks.length}点</dd><dt>保存サイズ</dt><dd>${(bytes/1024).toFixed(1)} KB</dd></dl>
       <div class="pillbtns" style="padding-top:6px"><button class="pbtn red" data-act="askReset">データを初期化</button></div><p class="help" style="text-align:center">デモ版のデータは、このブラウザの中だけに保存されています。</p>`); }
@@ -2185,7 +2211,7 @@ document.addEventListener('click', e => {
       const e = P.enc, w = P.w; if (!e || e.pickedId){ closeFx(); break; }
       const c = { id: uid(), source:'pass', place: e.place, at: Date.now(), work: w, encId: e.id };
       e.pickedId = w.id; S.collection.push(c); P.c = c; save();
-      $('#fx').innerHTML = revealHTML(w, `${esc(w.artist.name)}（@${esc(w.artist.handle)}）・${esc(placeLabel(e.place))}`,
+      $('#fx').innerHTML = revealHTML(w, `${esc(w.artist.name)}（@${esc(shownHandle(w.artist))}）・${esc(placeLabel(e.place))}`,
         `<button class="pbtn" data-act="fxClose">閉じる</button><button class="pbtn blue" data-act="fxColl">コレクションを見る</button>`, 'もらった作品');
       Sound.se('sparkle', reduced ? 0 : 1.3);
       break; }
@@ -2199,7 +2225,7 @@ document.addEventListener('click', e => {
       const mine = P.type === 'form';
       modal(`<div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="dlgT"><h2 id="dlgT">作品を削除</h2><p>この作品を削除してもよろしいですか？</p>
         <div class="row"><button data-act="modalCancel">キャンセル</button><button class="del" data-act="doDelete">削除</button></div></div>`); break; }
-    case 'askBlock': { const a = P.w.artist; modal(`<div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="dlgB"><h2 id="dlgB">@${esc(a.handle)} をブロック</h2><p>この人の作品はコレクションから見えなくなり、今後すれ違っても届きません。設定からいつでも解除できます。</p><div class="row"><button data-act="modalCancel">キャンセル</button><button class="del" data-act="doBlock">ブロック</button></div></div>`); break; }
+    case 'askBlock': { const a = P.w.artist; modal(`<div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="dlgB"><h2 id="dlgB">@${esc(shownHandle(a))} をブロック</h2><p>この人の作品はコレクションから見えなくなり、今後すれ違っても届きません。設定からいつでも解除できます。</p><div class="row"><button data-act="modalCancel">キャンセル</button><button class="del" data-act="doBlock">ブロック</button></div></div>`); break; }
     case 'doBlock': { const a = P.w.artist; S.blocked.push({ name:a.name, handle:a.handle }); save(); closeFx(); UI.pages = UI.pages.filter(p => p.type !== 'detail' && !(p.kind === 'artist' && p.artist.handle === a.handle)); toast(`@${a.handle} をブロックしました`); render(); break; }
     case 'modalBg': if (e.target === b) closeFx(); break;
     case 'modalCancel': closeFx(); break;
@@ -2349,7 +2375,7 @@ function showSplash(){
 }
 applyFrameColor();   // ショップで選んだ額縁の色
 // 公開サイトでは、ブラウザやホーム画面のアプリが古い版を覚えていても、新しい版が出ていたら自動で読み込み直す
-const BUILD = '20261211151638';
+const BUILD = '20261211153311';
 (function checkUpdate(){
   if (!/github\.io$/.test(location.hostname)) return;
   const run = () => fetch(location.pathname + '?nocache=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
