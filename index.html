@@ -1027,7 +1027,7 @@ const REAL_ARTISTS = [
     ['17.jpg','',['デッサン','イラスト'],[778,1100]], ['18.jpg','',['デッサン','イラスト'],[778,1100]],
     ['19.jpg','',['イラスト','抽象画'],[795,1100]], ['20.jpg','',['デッサン','イラスト'],[778,1100]] ] },
   // キタムラガクトさん。リンク先はインスタ（短く表示）
-  { name:'キタムラガクト', handle:'gaku._illust', dir:'gaku', link:{ url:'https://www.instagram.com/gaku._illust/', label:'instagram.com/gaku._illust' }, works:[
+  { name:'キタムラガクト', handle:'gaku._illust', dir:'gaku', icon:'icon.jpg', link:{ url:'https://www.instagram.com/gaku._illust/', label:'instagram.com/gaku._illust' }, works:[
     ['01.jpg','シンボル',['イラスト','デッサン'],[1100,1100]], ['02.jpg','一抹の私',['イラスト','デッサン'],[1100,1100]],
     ['03.jpg','わけ',['抽象画','イラスト'],[1059,1100]], ['04.jpg','溢るる',['イラスト','デッサン'],[1100,1100]],
     ['05.jpg','星',['イラスト','デッサン'],[1100,1100]], ['06.jpg','good bye',['抽象画','イラスト'],[811,1100]],
@@ -2425,7 +2425,7 @@ function showSplash(){
 }
 applyFrameColor();   // ショップで選んだ額縁の色
 // 公開サイトでは、ブラウザやホーム画面のアプリが古い版を覚えていても、新しい版が出ていたら自動で読み込み直す
-const BUILD = '20261211162940';
+const BUILD = '20261211163210';
 (function checkUpdate(){
   if (!/github\.io$/.test(location.hostname)) return;
   const run = () => fetch(location.pathname + '?nocache=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
