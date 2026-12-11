@@ -1725,14 +1725,18 @@ const SETTINGS = [
 const sval = k => ({ 'go:sound': S.settings.bgm === false && S.settings.se === false ? 'オフ' : 'オン', 'go:pass': S.settings.passMode ? 'オン' : 'オフ', 'go:location': LOC_LABEL[S.settings.location], 'go:privacy': S.me.private ? '非公開' : '公開', 'go:blocked': S.blocked.length ? S.blocked.length + '人' : '' }[k] || '');
 const srow = (act, ic, label, sub = '', val = '') => `<button class="srow" data-act="${act}">${I[ic]}<span class="lbl">${label}${sub ? `<small>${sub}</small>` : ''}</span>${val ? `<span class="val">${val}</span>` : ''}${I.chev.replace('<svg', '<svg class="chev"')}</button>`;
 const trow = (on, act, label, sub = '') => `<div class="srow"><span class="lbl">${label}${sub ? `<small>${sub}</small>` : ''}</span><button class="sw" role="switch" aria-checked="${!!on}" aria-label="${esc(label)}" data-act="${act}"></button></div>`;
-function viewSettings(){
+// 検索結果の部分。入力中はここだけ書き換える（入力欄を作り直すと、日本語の変換が1文字で確定してしまうため）
+function settingsResults(){
   const q = UI.sq.trim();
   const groups = SETTINGS.map(g => ({ ...g, items: g.items.filter(it => !q || it[2].includes(q) || (it[3] || '').includes(q)) })).filter(g => g.items.length);
+  return `${groups.map(g => `<div class="sgroup"><h3>${g.group}</h3>${g.items.map(it => srow(it[0], it[1], it[2], it[3] || '', sval(it[0]))).join('')}</div>`).join('') || '<div class="empty">一致する設定はありません。</div>'}
+    ${q ? '' : `<div class="sep"></div><div class="sgroup"><h3>ログイン</h3><button class="srow" data-act="noop:add"><span class="lbl" style="color:var(--blue);font-weight:700">アカウントを追加</span></button>
+    <button class="srow red" data-act="noop:logout">${I.logout}<span class="lbl">ログアウト</span></button></div>`}`;
+}
+function viewSettings(){
   return `<div class="app pad-nav"><header class="chead wrap"><span></span><div class="t">設定とアクティビティ</div><span></span></header><div class="wrap">
     <label class="search">${I.search}<span class="sr">設定を検索</span><input id="sq" placeholder="検索" value="${esc(UI.sq)}" autocomplete="off"></label>
-    ${groups.map(g => `<div class="sgroup"><h3>${g.group}</h3>${g.items.map(it => srow(it[0], it[1], it[2], it[3] || '', sval(it[0]))).join('')}</div>`).join('') || '<div class="empty">一致する設定はありません。</div>'}
-    ${q ? '' : `<div class="sep"></div><div class="sgroup"><h3>ログイン</h3><button class="srow" data-act="noop:add"><span class="lbl" style="color:var(--blue);font-weight:700">アカウントを追加</span></button>
-    <button class="srow red" data-act="noop:logout">${I.logout}<span class="lbl">ログアウト</span></button></div>`}</div></div>`;
+    <div id="sres">${settingsResults()}</div></div></div>`;
 }
 
 /* ================= pushed pages ================= */
@@ -1849,10 +1853,14 @@ function pageDetail(P){
     </div>
     <div class="pillbtns"><button class="pbtn" data-act="back">戻る</button>${c ? `<button class="pbtn red" data-act="askDelete">削除する</button>` : canPick ? `<button class="pbtn blue" data-act="askPick">この作品をもらう</button>` : ''}</div>`);
 }
-function pageForm(P){
-  const d = P.draft;
+// タグの候補。入力中は候補の欄だけ書き換える（入力欄を作り直すと、日本語の変換が1文字で確定してしまうため）
+function tagSugg(d){
   const sugg = TAGS.filter(t => !d.tags.includes(t) && (!d.q || t.includes(d.q))).slice(0, 8);
   const qq = (d.q || '').replace(/^#/, '').trim(); const custom = qq && !TAGS.includes(qq) && !d.tags.includes(qq) ? qq : '';
+  return `${custom ? `<button type="button" data-addtag="${esc(custom)}">＋ #${esc(custom)} を追加</button>` : ''}${sugg.map(t => `<button type="button" data-addtag="${esc(t)}">#${esc(t)}</button>`).join('')}`;
+}
+function pageForm(P){
+  const d = P.draft;
   return shell('マイ美術館', `<form id="workForm" class="drow" novalidate>
       <label class="formimg" id="drop" for="file">${d.img || d.seed != null ? `<img src="${d.img || art(d.seed, d.style, d.aspect)}" alt="選んだ画像">` : `${I.image.replace('<svg', '<svg class="ic"')}<span>タップして画像を選ぶ<br>（ドロップもできます）</span>`}</label>
       <input type="file" id="file" accept="image/*" class="sr">
@@ -1860,7 +1868,7 @@ function pageForm(P){
       <div class="fld"><label for="fcap">${I.pen}キャプション</label><textarea id="fcap" maxlength="500">${esc(d.desc)}</textarea><span class="cnt b" id="ccnt">${d.desc.length}/500</span></div>
       <div class="fld"><label for="ftag" class="tagsearch">${I.search}<input id="ftag" placeholder="タグを検索する" value="${esc(d.q || '')}" autocomplete="off"></label>
         ${d.tags.length ? `<div class="chosen">${d.tags.map(t => `<button type="button" data-rmtag="${esc(t)}" aria-label="${esc(t)}を外す">#${esc(t)}${I.x}</button>`).join('')}</div>` : ''}
-        <div class="sugg">${custom ? `<button type="button" data-addtag="${esc(custom)}">＋ #${esc(custom)} を追加</button>` : ''}${sugg.map(t => `<button type="button" data-addtag="${esc(t)}">#${esc(t)}</button>`).join('')}</div></div>
+        <div class="sugg">${tagSugg(d)}</div></div>
       <div class="trow"><span>すれ違い通信のサムネにする</span><button type="button" class="sw" role="switch" aria-checked="${d.thumb}" aria-label="すれ違い通信のサムネにする" data-act="fThumb"></button></div>
       <p class="err" id="ferr" hidden></p>
       <div class="done"><button class="pbtn" type="submit">完了</button></div>
@@ -2309,12 +2317,11 @@ document.addEventListener('click', e => { const map = e.target.closest('#map'); 
 document.addEventListener('input', e => {
   const id = e.target.id;
   if (id === 'vol'){ S.settings.vol = e.target.value / 100; Sound.applyVol(); save(); return; }
-  if (id === 'sq'){ UI.sq = e.target.value; const pos = e.target.selectionStart; render(); const i = $('#sq'); i.focus(); i.setSelectionRange(pos, pos); }
+  if (id === 'sq'){ UI.sq = e.target.value; const r = $('#sres'); if (r) r.innerHTML = settingsResults(); }
   if (id === 'ftitle') $('#tcnt').textContent = `${e.target.value.length}/30`;
   if (id === 'fcap') $('#ccnt').textContent = `${e.target.value.length}/500`;
-  if (id === 'ftag' && !e.isComposing){ syncForm(); const pos = e.target.selectionStart; renderPage(true); const i = $('#ftag'); i.focus(); i.setSelectionRange(pos, pos); }
+  if (id === 'ftag'){ syncForm(); const g = e.target.closest('.fld')?.querySelector('.sugg'); if (g) g.innerHTML = tagSugg(topPage().draft); }
 });
-document.addEventListener('compositionend', e => { if (e.target.id === 'ftag') e.target.dispatchEvent(new Event('input', { bubbles:true })); });
 document.addEventListener('keydown', e => {
   if (e.target.id === 'ftag' && e.key === 'Enter' && !e.isComposing){ e.preventDefault(); const v = e.target.value.replace(/^#/, '').trim(); if (v){ syncForm(); const P = topPage(); if (P.draft.tags.length < 5 && !P.draft.tags.includes(v)) P.draft.tags.push(v); P.draft.q = ''; renderPage(true); $('#ftag').focus(); } }
   if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('div[role=button][data-act]')){ e.preventDefault(); e.target.click(); return; }
@@ -2425,7 +2432,7 @@ function showSplash(){
 }
 applyFrameColor();   // ショップで選んだ額縁の色
 // 公開サイトでは、ブラウザやホーム画面のアプリが古い版を覚えていても、新しい版が出ていたら自動で読み込み直す
-const BUILD = '20261211163210';
+const BUILD = '20261211163848';
 (function checkUpdate(){
   if (!/github\.io$/.test(location.hostname)) return;
   const run = () => fetch(location.pathname + '?nocache=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
