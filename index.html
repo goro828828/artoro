@@ -1026,6 +1026,12 @@ const REAL_ARTISTS = [
     ['15.jpg','花筏',['イラスト'],[330,487]], ['16.jpg','',['イラスト','オリジナル'],[780,1100]],
     ['17.jpg','',['デッサン','イラスト'],[778,1100]], ['18.jpg','',['デッサン','イラスト'],[778,1100]],
     ['19.jpg','',['イラスト','抽象画'],[795,1100]], ['20.jpg','',['デッサン','イラスト'],[778,1100]] ] },
+  // キタムラガクトさん。リンク先はインスタ（短く表示）
+  { name:'キタムラガクト', handle:'gaku._illust', dir:'gaku', link:{ url:'https://www.instagram.com/gaku._illust/', label:'instagram.com/gaku._illust' }, works:[
+    ['01.jpg','シンボル',['イラスト','デッサン'],[1100,1100]], ['02.jpg','一抹の私',['イラスト','デッサン'],[1100,1100]],
+    ['03.jpg','わけ',['抽象画','イラスト'],[1059,1100]], ['04.jpg','溢るる',['イラスト','デッサン'],[1100,1100]],
+    ['05.jpg','星',['イラスト','デッサン'],[1100,1100]], ['06.jpg','good bye',['抽象画','イラスト'],[811,1100]],
+    ['07.jpg','北風',['イラスト','デッサン'],[1100,1100]] ] },
   // RAVIさんは、送ってもらったフォルダごとに別のアカウントにする（表示されるユーザーネームはどれも同じ）
   { handle:'RAVI__1010', name:'RAVI', dir:'ravi', icon:'icon.jpg', link:{ url:'https://x.com/RAVI__1010', label:'x.com/RAVI__1010' }, works:[   // Roost
     ['01.jpg','Roost',['コンセプトアート','デジタルアート'],[1100,619]] ] },
@@ -2419,7 +2425,7 @@ function showSplash(){
 }
 applyFrameColor();   // ショップで選んだ額縁の色
 // 公開サイトでは、ブラウザやホーム画面のアプリが古い版を覚えていても、新しい版が出ていたら自動で読み込み直す
-const BUILD = '20261211162340';
+const BUILD = '20261211162940';
 (function checkUpdate(){
   if (!/github\.io$/.test(location.hostname)) return;
   const run = () => fetch(location.pathname + '?nocache=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
