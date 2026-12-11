@@ -1131,6 +1131,9 @@ migrateArt(); S.demoPlace = 'osakageidai';
   REAL_ARTISTS.forEach((r, i) => { if (S.realSeen.includes(r.handle)) return; S.realSeen.push(r.handle); added = true;
     if ((S.encounters || []).some(e => e.work.artist.handle === r.handle)) return;
     (S.encounters ||= []).push({ id: uid(), source:'pass', place: PLACES[0], at: Date.now() - (i + 1) * 60e3, work: realMuseum(r)[0], pickedId: null }); });
+  // 実在の作家は1人につき1アカウントだけ。同じ人の出会いが重なっていたら、作品をもらった方（なければ最初の方）だけ残す
+  REAL_ARTISTS.forEach(r => { const es = (S.encounters || []).filter(e => e.work.artist.handle === r.handle); if (es.length < 2) return;
+    const keep = es.find(e => e.pickedId) || es[0]; S.encounters = S.encounters.filter(e => e.work.artist.handle !== r.handle || e === keep || e.pickedId); added = true; });
   (S.encounters || []).forEach(e => { if (isReal(e.work.artist) && !e.pickedId && e.work.id !== realMuseum(e.work.artist)[0].id){ e.work = realMuseum(e.work.artist)[0]; added = true; } });   // サムネが変わったら差し替える
   if (added) try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){}
 })();
@@ -2064,8 +2067,9 @@ function simulatePass(){
   if (S.passLog.count >= s.dailyLimit){ toast(`今日は上限の${s.dailyLimit}人に達しました。上限は設定で変えられます。`); return; }
   const n = Math.min(1 + Math.floor(Math.random()*2), s.dailyLimit - S.passLog.count), place = curPlace(); let added = 0, last;
   for (let i = 0; i < n; i++){
-    let a, tries = 0; do { a = pick(ARTISTS); tries++; } while ((isBlocked(a.handle) || (s.receiveTags.length && !museumOf(a)[0].tags.some(t => s.receiveTags.includes(t)))) && tries < 40);
-    if (isBlocked(a.handle) || (s.receiveTags.length && !museumOf(a)[0].tags.some(t => s.receiveTags.includes(t)))) continue;
+    let a, tries = 0; const met = h => isReal({ handle: h }) && S.encounters.some(e => e.work.artist.handle === h);   // 実在の作家とは1回だけ出会う
+    do { a = pick(ARTISTS); tries++; } while ((isBlocked(a.handle) || met(a.handle) || (s.receiveTags.length && !museumOf(a)[0].tags.some(t => s.receiveTags.includes(t)))) && tries < 40);
+    if (isBlocked(a.handle) || met(a.handle) || (s.receiveTags.length && !museumOf(a)[0].tags.some(t => s.receiveTags.includes(t)))) continue;
     // 届くのは相手のサムネ。作品は相手の美術館で1点選んでもらう
     last = { id: uid(), source:'pass', place, at: Date.now() - i*1000, work: museumOf(a)[0], pickedId: null }; S.encounters.push(last); added++;
   }
@@ -2395,7 +2399,7 @@ function showSplash(){
 }
 applyFrameColor();   // ショップで選んだ額縁の色
 // 公開サイトでは、ブラウザやホーム画面のアプリが古い版を覚えていても、新しい版が出ていたら自動で読み込み直す
-const BUILD = '20261211154706';
+const BUILD = '20261211155412';
 (function checkUpdate(){
   if (!/github\.io$/.test(location.hostname)) return;
   const run = () => fetch(location.pathname + '?nocache=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
