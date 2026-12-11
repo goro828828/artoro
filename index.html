@@ -1013,7 +1013,7 @@ const REAL_ARTISTS = [
     ['01.jpg','星の袖',['水彩画','イラスト'],[883,1100]], ['02.jpg','赤い部屋',['デジタルアート','イラスト'],[1068,1100]],
     ['03.jpg','赤髪の青年',['デジタルアート','イラスト'],[801,1100]] ] },
   { name:'りさりさ', handle:'risarisa', dir:'risarisa', works:[
-    ['01.jpg','狗巻棘',['水彩画','ファンアート'],[1100,1100]], ['02.jpg','轟焦凍',['水彩画','ファンアート'],[825,1100]],
+    ['01.jpg','轟焦凍',['水彩画','ファンアート','僕のヒーローアカデミア'],[825,1100]], ['02.jpg','狗巻棘',['水彩画','ファンアート','呪術廻戦'],[1100,1100]],
     ['03.jpg','青の横顔',['水彩画','イラスト'],[1100,1100]], ['04.jpg','にじむ肖像',['水彩画'],[889,1100]],
     ['05.jpg','球体',['デッサン'],[1100,1100]], ['06.jpg','霧吹き',['デッサン'],[772,1100]],
     ['07.jpg','グラスとスプーン',['デッサン'],[1100,758]], ['08.jpg','牛骨と石膏像',['油彩画'],[1100,890]] ] },
@@ -1155,7 +1155,7 @@ migrateArt(); S.demoPlace = 'osakageidai';
   const gone = h => /_b$/.test(h) && h.startsWith('RAVI__1010');   // 一時的にあったアカウント（今はフォルダごとのアカウントに分けた）
   if ((S.encounters || []).some(e => gone(e.work.artist.handle))){ S.encounters = S.encounters.filter(e => !gone(e.work.artist.handle)); added = true; }
   // 旧こむこむの作品（komukomu:0〜14）を、分けた先のアカウントの作品に付け替える
-  const KOMU = ['muramura:1','muramura:0','risarisa:0','risarisa:1','risarisa:2','risarisa:7','risarisa:4','risarisa:5','risarisa:6','risarisa:3','muramura:2','komukomu:0','komukomu:1','komukomu:2','komukomu:3'];
+  const KOMU = ['muramura:1','muramura:0','risarisa:1','risarisa:0','risarisa:2','risarisa:7','risarisa:4','risarisa:5','risarisa:6','risarisa:3','muramura:2','komukomu:0','komukomu:1','komukomu:2','komukomu:3'];
   // 古い作品かどうかは、画像の番号とタイトルで見分ける（新しいこむこむは 01〜04 がすべて「社会人の日常」）
   const moved = w => { const m = w?.artist?.handle === 'komukomu' && /komukomu\/(\d+)\.jpg$/.exec(w.img || ''); if (!m) return null;
     const n = +m[1]; if (n <= 4 && w.title === '社会人の日常') return null;
@@ -2458,7 +2458,7 @@ function showSplash(){
 }
 applyFrameColor();   // ショップで選んだ額縁の色
 // 公開サイトでは、ブラウザやホーム画面のアプリが古い版を覚えていても、新しい版が出ていたら自動で読み込み直す
-const BUILD = '20261211165347';
+const BUILD = '20261211165431';
 (function checkUpdate(){
   if (!/github\.io$/.test(location.hostname)) return;
   const run = () => fetch(location.pathname + '?nocache=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
