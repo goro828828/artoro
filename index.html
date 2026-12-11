@@ -1039,6 +1039,10 @@ const REAL_ARTISTS = [
   { name:'ちーすけ', handle:'chisuke', dir:'chisuke', icon:'icon.jpg', works:[
     ['01.jpg','冷蔵庫の住人',['油彩画','オリジナル'],[864,1100]], ['02.jpg','浴室の残像',['油彩画','オリジナル'],[884,1100]],
     ['03.jpg','コインランドリーの林檎',['油彩画','オリジナル'],[1100,678]], ['04.jpg','マフラーの少年',['デジタルアート','キャラクター'],[781,1100]] ] },
+  // かんちゃんさん。モアイがサムネ。フォルダに入っていなかった猫の絵はタイトルなし（「無題」と出す）
+  { name:'かんちゃん', handle:'kanchan', dir:'kanchan', works:[
+    ['01.jpg','宮崎サンメッセモアイ像',['デジタルアート','イラスト'],[1100,1100]], ['02.jpg','鍋ヶ滝公園',['デジタルアート','風景'],[1100,1100]],
+    ['03.jpg','',['デジタルアート','イラスト'],[778,1100]] ] },
   // RAVIさんは、送ってもらったフォルダごとに別のアカウントにする（表示されるユーザーネームはどれも同じ）
   { handle:'RAVI__1010', name:'RAVI', dir:'ravi', icon:'icon.jpg', link:{ url:'https://x.com/RAVI__1010', label:'x.com/RAVI__1010' }, works:[   // Roost
     ['01.jpg','Roost',['コンセプトアート','デジタルアート'],[1100,619]] ] },
@@ -2458,7 +2462,7 @@ function showSplash(){
 }
 applyFrameColor();   // ショップで選んだ額縁の色
 // 公開サイトでは、ブラウザやホーム画面のアプリが古い版を覚えていても、新しい版が出ていたら自動で読み込み直す
-const BUILD = '20261211165431';
+const BUILD = '20261211170606';
 (function checkUpdate(){
   if (!/github\.io$/.test(location.hostname)) return;
   const run = () => fetch(location.pathname + '?nocache=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
