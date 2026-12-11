@@ -1013,6 +1013,18 @@ const REAL_ARTISTS = [
     ['11.jpg','赤髪の青年',['デジタルアート','イラスト'],[801,1100]], ['12.jpg','社会人の日常',['オリジナル','イラスト'],[1094,1100]],
     ['13.jpg','社会人の日常',['オリジナル','イラスト'],[1100,904]], ['14.jpg','社会人の日常',['オリジナル','イラスト'],[766,1100]],
     ['15.jpg','社会人の日常',['オリジナル','イラスト'],[1100,1093]] ] },
+  // チャーリーさん（アカウント名は仮）。other フォルダの作品はタイトルなし（勝手につけない。画面では「無題」と出す）
+  { name:'チャーリー', handle:'charlie', dir:'charlie', works:[
+    ['04.jpg','Miroirs',['イラスト','オリジナル'],[778,1100]], ['01.jpg','青春無色',['デジタルアート','イラスト'],[1100,1100]],
+    ['02.jpg','道化師の朝の歌',['デッサン','イラスト'],[765,1100]], ['03.jpg','蛾',['デッサン','イラスト'],[765,1100]],
+    ['05.jpg','ロマス',['イラスト','キャラクター'],[734,1100]], ['06.jpg','丑三つ時',['版画'],[783,1100]],
+    ['07.jpg','宿命論とチューリップ',['デッサン','イラスト'],[746,1100]], ['08.jpg','抜け殻は微笑む夜の隅',['イラスト','オリジナル'],[740,1100]],
+    ['09.jpg','fanfare',['デッサン','イラスト'],[1100,1100]], ['10.jpg','異文化侵略',['デッサン','イラスト'],[651,1100]],
+    ['11.jpg','鐘の谷',['デッサン','イラスト'],[757,1100]], ['12.jpg','悲しげな鳥たち',['デッサン','イラスト'],[753,1100]],
+    ['13.jpg','海原の小舟',['デッサン','イラスト'],[765,1100]], ['14.jpg','生ける屍',['版画'],[282,236]],
+    ['15.jpg','花筏',['イラスト'],[330,487]], ['16.jpg','',['イラスト','オリジナル'],[780,1100]],
+    ['17.jpg','',['デッサン','イラスト'],[778,1100]], ['18.jpg','',['デッサン','イラスト'],[778,1100]],
+    ['19.jpg','',['イラスト','抽象画'],[795,1100]], ['20.jpg','',['デッサン','イラスト'],[778,1100]] ] },
   // RAVIさんは、送ってもらったフォルダごとに別のアカウントにする（表示されるユーザーネームはどれも同じ）
   { handle:'RAVI__1010', name:'RAVI', dir:'ravi', icon:'icon.jpg', link:{ url:'https://x.com/RAVI__1010', label:'x.com/RAVI__1010' }, works:[   // Roost
     ['01.jpg','Roost',['コンセプトアート','デジタルアート'],[1100,619]] ] },
@@ -1042,7 +1054,7 @@ const shownHandle = a => REAL_BY[a.handle]?.shown || a.handle;   // 画面に出
 const artistInfo = a => { const r = a && REAL_BY[a.handle]; return r ? { name: r.name, handle: r.handle, ...(r.link ? { link: r.link } : {}) } : a; };
 // 実在の作家の美術館：提供された作品をそのまま並べる（日付は作品ごとに固定）
 function realMuseum(a){ const r = REAL_BY[a.handle], info = artistInfo(r);
-  return r.works.map(([f, title, tags, aspect], i) => ({ id: r.handle + ':' + i, img: `img/works/${r.dir}/${f}`, aspect, title, desc: '', tags: tags.slice(), artist: info, at: Date.parse('2026-11-01T10:00:00+09:00') + i * 86400e3 })); }
+  return r.works.map(([f, title, tags, aspect], i) => ({ id: r.handle + ':' + i, img: `img/works/${r.dir}/${f}`, aspect, title: title || '無題', desc: '', tags: tags.slice(), artist: info, at: Date.parse('2026-11-01T10:00:00+09:00') + i * 86400e3 })); }
 const ARTISTS = [
   ...REAL_ARTISTS.map(artistInfo),
   {name:'霧島ねね',handle:'nene_kirishima'},{name:'みなと',handle:'minato.draws'},{name:'Sora Ito',handle:'sora_ito'},
@@ -2399,7 +2411,7 @@ function showSplash(){
 }
 applyFrameColor();   // ショップで選んだ額縁の色
 // 公開サイトでは、ブラウザやホーム画面のアプリが古い版を覚えていても、新しい版が出ていたら自動で読み込み直す
-const BUILD = '20261211155412';
+const BUILD = '20261211161728';
 (function checkUpdate(){
   if (!/github\.io$/.test(location.hostname)) return;
   const run = () => fetch(location.pathname + '?nocache=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
