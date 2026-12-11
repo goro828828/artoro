@@ -1010,13 +1010,13 @@ const REAL_ARTISTS = [
     ['01.jpg','社会人の日常',['オリジナル','イラスト'],[1094,1100]], ['02.jpg','社会人の日常',['オリジナル','イラスト'],[1100,904]],
     ['03.jpg','社会人の日常',['オリジナル','イラスト'],[766,1100]], ['04.jpg','社会人の日常',['オリジナル','イラスト'],[1100,1093]] ] },
   { name:'ラム', handle:'muramura', shown:'ramu', dir:'muramura', works:[
-    ['01.jpg','赤い部屋',['デジタルアート','イラスト'],[1068,1100]], ['02.jpg','赤髪の青年',['デジタルアート','イラスト'],[801,1100]] ] },
+    ['01.jpg','星の袖',['水彩画','イラスト'],[883,1100]], ['02.jpg','赤い部屋',['デジタルアート','イラスト'],[1068,1100]],
+    ['03.jpg','赤髪の青年',['デジタルアート','イラスト'],[801,1100]] ] },
   { name:'りさりさ', handle:'risarisa', dir:'risarisa', works:[
-    ['01.jpg','星の袖',['水彩画','イラスト'],[883,1100]], ['02.jpg','夜空の笑顔',['水彩画','ファンアート'],[1100,1100]],
-    ['03.jpg','紅白',['水彩画','ファンアート'],[825,1100]], ['04.jpg','青の横顔',['水彩画','イラスト'],[1100,1100]],
-    ['05.jpg','にじむ肖像',['水彩画'],[889,1100]], ['06.jpg','球体',['デッサン'],[1100,1100]],
-    ['07.jpg','霧吹き',['デッサン'],[772,1100]], ['08.jpg','グラスとスプーン',['デッサン'],[1100,758]],
-    ['09.jpg','牛骨と石膏像',['油彩画'],[1100,890]] ] },
+    ['01.jpg','夜空の笑顔',['水彩画','ファンアート'],[1100,1100]], ['02.jpg','紅白',['水彩画','ファンアート'],[825,1100]],
+    ['03.jpg','青の横顔',['水彩画','イラスト'],[1100,1100]], ['04.jpg','にじむ肖像',['水彩画'],[889,1100]],
+    ['05.jpg','球体',['デッサン'],[1100,1100]], ['06.jpg','霧吹き',['デッサン'],[772,1100]],
+    ['07.jpg','グラスとスプーン',['デッサン'],[1100,758]], ['08.jpg','牛骨と石膏像',['油彩画'],[1100,890]] ] },
   // チャーリーさん（アカウント名は仮）。other フォルダの作品はタイトルなし（勝手につけない。画面では「無題」と出す）
   { name:'チャーリー', handle:'charlie', dir:'charlie', works:[
     ['04.jpg','Miroirs',['イラスト','オリジナル'],[778,1100]], ['01.jpg','青春無色',['デジタルアート','イラスト'],[1100,1100]],
@@ -1155,7 +1155,7 @@ migrateArt(); S.demoPlace = 'osakageidai';
   const gone = h => /_b$/.test(h) && h.startsWith('RAVI__1010');   // 一時的にあったアカウント（今はフォルダごとのアカウントに分けた）
   if ((S.encounters || []).some(e => gone(e.work.artist.handle))){ S.encounters = S.encounters.filter(e => !gone(e.work.artist.handle)); added = true; }
   // 旧こむこむの作品（komukomu:0〜14）を、分けた先のアカウントの作品に付け替える
-  const KOMU = ['muramura:0','risarisa:0','risarisa:1','risarisa:2','risarisa:3','risarisa:8','risarisa:5','risarisa:6','risarisa:7','risarisa:4','muramura:1','komukomu:0','komukomu:1','komukomu:2','komukomu:3'];
+  const KOMU = ['muramura:1','muramura:0','risarisa:0','risarisa:1','risarisa:2','risarisa:7','risarisa:4','risarisa:5','risarisa:6','risarisa:3','muramura:2','komukomu:0','komukomu:1','komukomu:2','komukomu:3'];
   // 古い作品かどうかは、画像の番号とタイトルで見分ける（新しいこむこむは 01〜04 がすべて「社会人の日常」）
   const moved = w => { const m = w?.artist?.handle === 'komukomu' && /komukomu\/(\d+)\.jpg$/.exec(w.img || ''); if (!m) return null;
     const n = +m[1]; if (n <= 4 && w.title === '社会人の日常') return null;
@@ -1165,6 +1165,12 @@ migrateArt(); S.demoPlace = 'osakageidai';
   REAL_ARTISTS.forEach((r, i) => { if (S.realSeen.includes(r.handle)) return; S.realSeen.push(r.handle); added = true;
     if ((S.encounters || []).some(e => e.work.artist.handle === r.handle)) return;
     (S.encounters ||= []).push({ id: uid(), source:'pass', place: PLACES[0], at: Date.now() - (i + 1) * 60e3, work: realMuseum(r)[0], pickedId: null }); });
+  // 作品が別のアカウントに移ったとき：同じタイトルの作品を探して付け替える（タイトルが重複するもの・無題は対象外）
+  const ALLREAL = REAL_ARTISTS.flatMap(r => realMuseum(r));
+  const relocate = w => { if (!isReal(w?.artist)) return null; const cur = ALLREAL.find(x => x.id === w.id); if (cur && cur.title === w.title && cur.img === w.img) return null;
+    const hit = ALLREAL.filter(x => x.title === w.title); return hit.length === 1 ? hit[0] : null; };
+  (S.collection || []).forEach(c => { const n = relocate(c.work); if (!n) return; const e = (S.encounters || []).find(x => x.id === c.encId);
+    if (e && e.pickedId === c.work.id){ e.pickedId = n.id; e.work = realMuseum(REAL_BY[n.artist.handle])[0]; } c.work = n; added = true; });
   // 実在の作家は1人につき1アカウントだけ。同じ人の出会いが重なっていたら、作品をもらった方（なければ最初の方）だけ残す
   REAL_ARTISTS.forEach(r => { const es = (S.encounters || []).filter(e => e.work.artist.handle === r.handle); if (es.length < 2) return;
     const keep = es.find(e => e.pickedId) || es[0]; S.encounters = S.encounters.filter(e => e.work.artist.handle !== r.handle || e === keep || e.pickedId); added = true; });
@@ -2452,7 +2458,7 @@ function showSplash(){
 }
 applyFrameColor();   // ショップで選んだ額縁の色
 // 公開サイトでは、ブラウザやホーム画面のアプリが古い版を覚えていても、新しい版が出ていたら自動で読み込み直す
-const BUILD = '20261211165039';
+const BUILD = '20261211165234';
 (function checkUpdate(){
   if (!/github\.io$/.test(location.hostname)) return;
   const run = () => fetch(location.pathname + '?nocache=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
