@@ -174,7 +174,8 @@ body.wo .home .hsub .mode{z-index:96}
 .lpin .pin{pointer-events:auto}
 .pin{position:relative;width:74px;display:grid;justify-items:center;gap:6px;transform-origin:50% 100%;transition:transform .35s cubic-bezier(.3,.9,.3,1),opacity .3s;filter:drop-shadow(0 3px 5px rgba(0,0,0,.25))}
 .pin .pdot{width:11px;height:11px;border-radius:50%;background:var(--yellow);box-shadow:0 0 0 3px rgba(255,194,52,.35)}
-.pin.sel{transform:scale(1.6)}
+.pin.sel{transform:scale(var(--sk,1.6))}
+.pin.sel .pdot{transform:scale(calc(1.6 / var(--sk,1.6)));transform-origin:50% 0}
 .map.zoomed .pin:not(.sel){opacity:0;pointer-events:none}
 .medot{display:block;width:16px;height:16px;margin:3px;border-radius:50%;background:#4A9BF5;border:3px solid #fff;box-shadow:0 0 0 6px rgba(74,155,245,.25),0 1px 4px rgba(0,0,0,.3)}
 .map .mcard{position:absolute;left:12px;right:12px;bottom:12px;z-index:8;transform:translateY(130%);transition:transform .45s cubic-bezier(.3,.9,.3,1)}
@@ -1483,9 +1484,16 @@ function staticMap(el, p, map){
   if (UI.selPin && m._pins[UI.selPin]) focusPin(UI.selPin, false);
 }
 // 選んだピンに近づく。作品の足元の点が、下の説明カードのすぐ上にくるように止める（作品と説明を離さない）
+// 選んだ作品は、地図の幅と「説明カードの上の空き」に収まるいちばん大きいサイズにする（横長の絵も小さくならない）
+function selScale(m, pin){
+  const W = m.getContainer().clientWidth, H = m.getContainer().clientHeight, card = $('#map .mcard')?.offsetHeight || 0;
+  const room = H - 12 - card - 26 - 70;   // 上の場所チップの分をあける
+  const k = Math.max(1.6, Math.min((W - 48) / pin.offsetWidth, room / pin.offsetHeight, 4));
+  pin.style.setProperty('--sk', k.toFixed(3)); return k;
+}
 function pinOffsetY(m, mk){
-  const H = m.getContainer().clientHeight, card = $('#map .mcard')?.offsetHeight || 0;
-  const pinH = (mk.getElement?.()?.querySelector('.pin')?.offsetHeight || 100) * 1.6;   // 選ぶと1.6倍になる
+  const H = m.getContainer().clientHeight, card = $('#map .mcard')?.offsetHeight || 0, pin = mk.getElement?.()?.querySelector('.pin');
+  const pinH = (pin?.offsetHeight || 100) * (pin ? selScale(m, pin) : 1.6);
   const y = Math.max(pinH + 12, H - 12 - card - 26);   // カードの上26pxに点を置く。作品の上が切れるときだけ下げる
   return y - H / 2;
 }
@@ -2411,7 +2419,7 @@ function showSplash(){
 }
 applyFrameColor();   // ショップで選んだ額縁の色
 // 公開サイトでは、ブラウザやホーム画面のアプリが古い版を覚えていても、新しい版が出ていたら自動で読み込み直す
-const BUILD = '20261211161728';
+const BUILD = '20261211162340';
 (function checkUpdate(){
   if (!/github\.io$/.test(location.hostname)) return;
   const run = () => fetch(location.pathname + '?nocache=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
