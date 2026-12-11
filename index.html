@@ -1005,11 +1005,11 @@ const STYLE_BY_TAG = { '水彩画':[2,3],'油彩画':[5],'抽象画':[0,1],'風�
 const ASPECTS = [[4,5],[4,5],[3,4],[1,1],[4,3],[3,2]];
 // 実際に作品を提供してもらった作家。作品の画像は img/works/<フォルダ>/ に置く（先頭の作品がサムネ）
 const REAL_ARTISTS = [
-  // こむこむさんの作品は3つのアカウントに分けた（社会人の日常＝こむこむ、デジタル＝むらむら、水彩画・デッサン＝りさりさ）
+  // こむこむさんの作品は3つのアカウントに分けた（社会人の日常＝こむこむ、デジタル＝ラム（内部の名前は muramura のまま）、水彩画・デッサン＝りさりさ）
   { name:'こむこむ', handle:'komukomu', dir:'komukomu', works:[
     ['01.jpg','社会人の日常',['オリジナル','イラスト'],[1094,1100]], ['02.jpg','社会人の日常',['オリジナル','イラスト'],[1100,904]],
     ['03.jpg','社会人の日常',['オリジナル','イラスト'],[766,1100]], ['04.jpg','社会人の日常',['オリジナル','イラスト'],[1100,1093]] ] },
-  { name:'むらむら', handle:'muramura', dir:'muramura', works:[
+  { name:'ラム', handle:'muramura', shown:'ramu', dir:'muramura', works:[
     ['01.jpg','赤い部屋',['デジタルアート','イラスト'],[1068,1100]], ['02.jpg','赤髪の青年',['デジタルアート','イラスト'],[801,1100]] ] },
   { name:'りさりさ', handle:'risarisa', dir:'risarisa', works:[
     ['01.jpg','星の袖',['水彩画','イラスト'],[883,1100]], ['02.jpg','夜空の笑顔',['水彩画','ファンアート'],[1100,1100]],
@@ -1172,7 +1172,7 @@ migrateArt(); S.demoPlace = 'osakageidai';
     if (e.work.id !== t.id || e.work.img !== t.img || e.work.title !== t.title){ e.work = t; added = true; } });   // サムネが変わったら差し替える
   // 実在の作家の作品は、タイトル・タグを最新のデータに合わせる（もらった作品も含む）
   const fresh = w => { if (!isReal(w?.artist)) return; const n = realMuseum(REAL_BY[w.artist.handle]).find(x => x.id === w.id); if (!n) return;
-    if (n.title !== w.title || n.tags.join() !== w.tags.join()){ w.title = n.title; w.tags = n.tags.slice(); added = true; } };
+    if (n.title !== w.title || n.tags.join() !== w.tags.join() || n.artist.name !== w.artist.name){ w.title = n.title; w.tags = n.tags.slice(); w.artist = n.artist; added = true; } };
   (S.encounters || []).forEach(e => fresh(e.work)); (S.collection || []).forEach(c => fresh(c.work));
   if (added) try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){}
 })();
@@ -2452,7 +2452,7 @@ function showSplash(){
 }
 applyFrameColor();   // ショップで選んだ額縁の色
 // 公開サイトでは、ブラウザやホーム画面のアプリが古い版を覚えていても、新しい版が出ていたら自動で読み込み直す
-const BUILD = '20261211164952';
+const BUILD = '20261211165039';
 (function checkUpdate(){
   if (!/github\.io$/.test(location.hostname)) return;
   const run = () => fetch(location.pathname + '?nocache=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
