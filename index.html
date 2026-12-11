@@ -1000,7 +1000,7 @@ function frame(w, opts = {}){
 }
 
 /* ================= sample world ================= */
-const TAGS = ['イラスト','水彩画','油彩画','デジタルアート','オリジナル','ファンアート','ドット絵','抽象画','デッサン','コンセプトアート','風景','写真','版画','キャラクター'];
+const TAGS = ['イラスト','水彩画','油彩画','デジタルアート','オリジナル','ファンアート','ドット絵','抽象画','デッサン','ペン画','コンセプトアート','風景','写真','版画','キャラクター'];
 const STYLE_BY_TAG = { '水彩画':[2,3],'油彩画':[5],'抽象画':[0,1],'風景':[3],'写真':[3],'ドット絵':[4],'版画':[1],'デジタルアート':[0,1,4],'イラスト':[0,3,5],'キャラクター':[4] };
 const ASPECTS = [[4,5],[4,5],[3,4],[1,1],[4,3],[3,2]];
 // 実際に作品を提供してもらった作家。作品の画像は img/works/<フォルダ>/ に置く（先頭の作品がサムネ）
@@ -1028,10 +1028,10 @@ const REAL_ARTISTS = [
     ['19.jpg','',['イラスト','抽象画'],[795,1100]], ['20.jpg','',['デッサン','イラスト'],[778,1100]] ] },
   // キタムラガクトさん。リンク先はインスタ（短く表示）
   { name:'キタムラガクト', handle:'gaku._illust', dir:'gaku', icon:'icon.jpg', link:{ url:'https://www.instagram.com/gaku._illust/', label:'instagram.com/gaku._illust' }, works:[
-    ['01.jpg','シンボル',['イラスト','デッサン'],[1100,1100]], ['02.jpg','一抹の私',['イラスト','デッサン'],[1100,1100]],
-    ['03.jpg','わけ',['抽象画','イラスト'],[1059,1100]], ['04.jpg','溢るる',['イラスト','デッサン'],[1100,1100]],
-    ['05.jpg','星',['イラスト','デッサン'],[1100,1100]], ['06.jpg','good bye',['抽象画','イラスト'],[811,1100]],
-    ['07.jpg','北風',['イラスト','デッサン'],[1100,1100]] ] },
+    ['01.jpg','シンボル',['イラスト','ペン画'],[1100,1100]], ['02.jpg','一抹の私',['イラスト','ペン画'],[1100,1100]],
+    ['03.jpg','わけ',['抽象画','イラスト','ペン画'],[1059,1100]], ['04.jpg','溢るる',['イラスト','ペン画'],[1100,1100]],
+    ['05.jpg','星',['イラスト','ペン画'],[1100,1100]], ['06.jpg','good bye',['抽象画','イラスト','ペン画'],[811,1100]],
+    ['07.jpg','北風',['イラスト','ペン画'],[1100,1100]] ] },
   // RAVIさんは、送ってもらったフォルダごとに別のアカウントにする（表示されるユーザーネームはどれも同じ）
   { handle:'RAVI__1010', name:'RAVI', dir:'ravi', icon:'icon.jpg', link:{ url:'https://x.com/RAVI__1010', label:'x.com/RAVI__1010' }, works:[   // Roost
     ['01.jpg','Roost',['コンセプトアート','デジタルアート'],[1100,619]] ] },
@@ -1154,6 +1154,10 @@ migrateArt(); S.demoPlace = 'osakageidai';
   REAL_ARTISTS.forEach(r => { const es = (S.encounters || []).filter(e => e.work.artist.handle === r.handle); if (es.length < 2) return;
     const keep = es.find(e => e.pickedId) || es[0]; S.encounters = S.encounters.filter(e => e.work.artist.handle !== r.handle || e === keep || e.pickedId); added = true; });
   (S.encounters || []).forEach(e => { if (isReal(e.work.artist) && !e.pickedId && e.work.id !== realMuseum(e.work.artist)[0].id){ e.work = realMuseum(e.work.artist)[0]; added = true; } });   // サムネが変わったら差し替える
+  // 実在の作家の作品は、タイトル・タグを最新のデータに合わせる（もらった作品も含む）
+  const fresh = w => { if (!isReal(w?.artist)) return; const n = realMuseum(REAL_BY[w.artist.handle]).find(x => x.id === w.id); if (!n) return;
+    if (n.title !== w.title || n.tags.join() !== w.tags.join()){ w.title = n.title; w.tags = n.tags.slice(); added = true; } };
+  (S.encounters || []).forEach(e => fresh(e.work)); (S.collection || []).forEach(c => fresh(c.work));
   if (added) try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){}
 })();
 (S.encounters || []).forEach(e => { e.place = PLACES[0]; }); (S.collection || []).forEach(c => { if (c.place) c.place = PLACES[0]; });
@@ -2432,7 +2436,7 @@ function showSplash(){
 }
 applyFrameColor();   // ショップで選んだ額縁の色
 // 公開サイトでは、ブラウザやホーム画面のアプリが古い版を覚えていても、新しい版が出ていたら自動で読み込み直す
-const BUILD = '20261211163848';
+const BUILD = '20261211163935';
 (function checkUpdate(){
   if (!/github\.io$/.test(location.hostname)) return;
   const run = () => fetch(location.pathname + '?nocache=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
