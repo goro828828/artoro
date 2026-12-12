@@ -190,6 +190,14 @@ body.shield img,body.shield canvas{filter:blur(40px)}
 .lpin.moved .plead{opacity:.95}
 .lpin.moved .pin:not(.sel) .pdot,.map:not(.zoomed) .lpin.moved .pin .pdot{opacity:0}
 .map.zoomed .plead{opacity:0!important}
+.lpin.incl{visibility:hidden;pointer-events:none}
+.lpin.incl .pin{pointer-events:none}
+.pin .pcount{position:absolute;top:-9px;right:-9px;min-width:26px;height:26px;padding:0 7px;border-radius:13px;background:var(--coral);color:#fff;font:700 13px/22px var(--f-latin);border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.25);z-index:3}
+.pin.stack .frame{position:relative}
+.pin.stack .frame::before,.pin.stack .frame::after{content:"";position:absolute;inset:3%;border-radius:6px;background:#2b2b2b;box-shadow:0 2px 6px rgba(0,0,0,.25);z-index:-1}
+.pin.stack .frame::before{transform:rotate(-7deg) translate(-4px,2px)}
+.pin.stack .frame::after{transform:rotate(6deg) translate(5px,1px);background:#3a3a3a}
+.map.zoomed .pin .pcount,.map.zoomed .pin.stack .frame::before,.map.zoomed .pin.stack .frame::after{display:none}
 .map.zoomed .pin.sel{translate:none!important}
 .medot{display:block;width:16px;height:16px;margin:3px;border-radius:50%;background:#4A9BF5;border:3px solid #fff;box-shadow:0 0 0 6px rgba(74,155,245,.25),0 1px 4px rgba(0,0,0,.3)}
 .map .mcard{position:absolute;left:12px;right:12px;bottom:12px;z-index:8;transform:translateY(130%);transition:transform .45s cubic-bezier(.3,.9,.3,1)}
@@ -1240,6 +1248,12 @@ function seedState(){
 let S; try { S = JSON.parse(localStorage.getItem(KEY)); } catch(e){ S = null; }
 if (!S || !S.me) S = seedState();
 migrateArt(); S.demoPlace = 'osakageidai';
+// デモのすれ違いは最新10件まで（押すたびにたまって地図が埋まらないように）。もらった作品（collection）は消さない
+const DEMO_MAX = 10;
+function pruneDemo(){ const d = (S.encounters || []).filter(e => !e.live).sort((a, b) => b.at - a.at);
+  if (d.length <= DEMO_MAX) return false; const drop = new Set(d.slice(DEMO_MAX).map(e => e.id));
+  S.encounters = S.encounters.filter(e => !drop.has(e.id)); return true; }
+if (pruneDemo()) try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){}
 // 実機のすれ違い用：端末ごとのID（だれかは分からない乱数）と合言葉、送った画像の記録、すれ違った人の美術館
 (function liveInit(){ const r = n => { const a = new Uint8Array(n); crypto.getRandomValues(a); return [...a].map(x => 'abcdefghijklmnopqrstuvwxyz0123456789'[x % 36]).join(''); };
   S.live ||= { on: false }; if (!S.live.pid){ S.live.pid = r(20); S.live.sec = r(32); } S.live.up ||= {}; S.live.met ||= {}; S.remote ||= {}; })();
@@ -1623,13 +1637,24 @@ function selScale(m, pin){
   pin.style.setProperty('--sk', k.toFixed(3)); return k;
 }
 // 地図の作品が重ならないように並べる。画面の上での位置を見て、近い順に、すでに置いた作品とぶつからない一番近い場所へずらす
+// 地図の作品が重ならないように並べる。
+// ① ほとんど同じ場所（画面で64px以内）の作品は1つにまとめ、いちばん新しい作品を重ねた額で見せて数のバッジをつける（タップすると近づいて広がる）
+// ② 残った作品どうしがぶつかるときは、近くの空いている場所へずらして、本当の場所と線でつなぐ
 function declutterPins(m){
   if (!m || LM !== m || $('#map')?.classList.contains('zoomed')) return;
-  const GAP = 6, items = Object.values(m._pins).map(mk => { const el = mk.getElement(), pin = el?.querySelector('.pin'); if (!pin) return null;
+  const GAP = 6, CL = 64, zoom = m.getZoom(), canCluster = zoom < (m._kind === 'ml' ? 18.6 : 18.6);
+  const order = new Map(encs().map((e, i) => [e.id, i]));   // 新しい順
+  const items = Object.entries(m._pins).map(([id, mk]) => { const el = mk.getElement(), pin = el?.querySelector('.pin'); if (!pin) return null;
     const pt = m._kind === 'ml' ? m.project(mk.getLngLat()) : m.latLngToContainerPoint(mk.getLatLng());
-    return { el, pin, x: pt.x, y: pt.y, w: pin.offsetWidth, h: pin.offsetHeight }; }).filter(Boolean).sort((a, b) => b.y - a.y || a.x - b.x);
+    return { id, mk, el, pin, x: pt.x, y: pt.y, w: pin.offsetWidth, h: pin.offsetHeight, o: order.get(id) ?? 1e9 }; }).filter(Boolean).sort((a, b) => a.o - b.o);
+  const heads = [];
+  items.forEach(it => { const h = canCluster && heads.find(h => Math.hypot(h.x - it.x, h.y - it.y) < CL);
+    if (h){ h.members.push(it); it.el.classList.add('incl'); } else { it.members = [it]; heads.push(it); it.el.classList.remove('incl'); } });
+  heads.forEach(h => { const n = h.members.length; h.pin.classList.toggle('stack', n > 1); h.pin.dataset.cl = n > 1 ? h.members.map(x => x.id).join(',') : '';
+    let bd = h.pin.querySelector('.pcount'); if (n > 1){ if (!bd){ bd = document.createElement('span'); bd.className = 'pcount'; h.pin.appendChild(bd); } bd.textContent = n; } else bd?.remove(); });
+  items.filter(it => it.el.classList.contains('incl')).forEach(it => { it.pin.style.translate = ''; it.el.classList.remove('moved'); it.pin.classList.remove('stack'); it.pin.querySelector('.pcount')?.remove(); });
   const placed = [], hit = (l, t, w, h) => placed.some(r => l < r.l + r.w + GAP && r.l < l + w + GAP && t < r.t + r.h + GAP && r.t < t + h + GAP);
-  items.forEach(it => { let dx = 0, dy = 0;
+  heads.sort((a, b) => b.y - a.y || a.x - b.x).forEach(it => { let dx = 0, dy = 0;
     if (hit(it.x - it.w / 2, it.y - it.h, it.w, it.h)){
       search: for (let ring = 1; ring < 400; ring++){ const R = ring * 10, n = Math.max(8, Math.round(Math.PI * 2 * R / 12));
         for (let k = 0; k < n; k++){ const a = -Math.PI / 2 + k / n * Math.PI * 2, x = Math.round(Math.cos(a) * R), y = Math.round(Math.sin(a) * R);
@@ -1639,6 +1664,15 @@ function declutterPins(m){
     const lead = it.el.querySelector('.plead'), ly = dy - 5.5, L = Math.hypot(dx, ly);
     it.el.classList.toggle('moved', !!(dx || dy));
     if (lead){ lead.style.width = (dx || dy ? L : 0) + 'px'; lead.style.transform = `rotate(${Math.atan2(ly, dx)}rad)`; } });
+}
+// まとめた作品をタップしたとき：その作品たちが入るところまで近づく（近づくと、まとまりがほどける）
+function openCluster(ids){
+  const m = LM; if (!m) return; const mks = ids.map(id => m._pins[id]).filter(Boolean); if (!mks.length) return;
+  if (m._kind === 'ml'){ const bb = new maplibregl.LngLatBounds(mks[0].getLngLat(), mks[0].getLngLat()); mks.forEach(k => bb.extend(k.getLngLat()));
+    const z = Math.min(19, Math.max(m.getZoom() + 1.5, m.cameraForBounds(bb, { padding: 80 })?.zoom || 0));
+    m[reduced ? 'jumpTo' : 'flyTo']({ center: bb.getCenter(), zoom: z, duration: 600 }); }
+  else { const bb = L.latLngBounds(mks.map(k => k.getLatLng())); const z = Math.min(19, Math.max(m.getZoom() + 1.5, m.getBoundsZoom(bb, false, [80, 80])));
+    reduced ? m.setView(bb.getCenter(), z) : m.flyTo(bb.getCenter(), z, { duration: .6 }); }
 }
 function pinOffsetY(m, mk){
   const H = m.getContainer().clientHeight, card = $('#map .mcard')?.offsetHeight || 0, pin = mk.getElement?.()?.querySelector('.pin');
@@ -2252,7 +2286,7 @@ function simulatePass(){
     last = { id: uid(), source:'pass', place, at: Date.now() - i*1000, work: museumOf(a)[0], pickedId: null }; S.encounters.push(last); added++;
   }
   if (!added){ toast('近くにいたのは、受け取る条件に合わない人だけでした'); return; }
-  S.passLog.count += added; if (s.notifyPass) notify(`${place.name}で${added}人とすれ違いました。美術館から好きな作品を1点ずつもらえます`, null, last.id);
+  pruneDemo(); S.passLog.count += added; if (s.notifyPass) notify(`${place.name}で${added}人とすれ違いました。美術館から好きな作品を1点ずつもらえます`, null, last.id);
   UI.carIndex = 0; save(); render(); toast(`${s.location === 'off' ? '' : place.name + 'で'}${added}人とすれ違いました`);
 }
 /* ================= 実機のすれ違い（実際に体験する） =================
@@ -2466,6 +2500,7 @@ document.addEventListener('click', e => {
     if (i !== UI.carIndex){ const it = car.children[i]; car.scrollTo({ left: it.offsetLeft + it.offsetWidth/2 - car.clientWidth/2, behavior: reduced ? 'auto' : 'smooth' }); }
     else openArtist(list[i].work.artist, list[i].id); return; }
   if (d.pin){ const map = $('#map'); if (map?.dataset.justDragged) return; const c = encs().find(x => x.id === d.pin);
+    if (d.cl && d.cl.includes(',') && !map.classList.contains('zoomed')){ openCluster(d.cl.split(',')); return; }   // まとめた作品は、近づいて広げる
     if (UI.selPin === d.pin) openArtist(c.work.artist, c.id);
     else { UI.selPin = d.pin; map.classList.add('zoomed'); map.querySelectorAll('.pin').forEach(p => p.classList.toggle('sel', p.dataset.pin === d.pin)); map.querySelector('.mcard').innerHTML = infoCard(c, { enc:true }); focusPin(d.pin); }
     return; }
@@ -2712,7 +2747,7 @@ document.addEventListener('dragstart', e => { if (e.target.closest?.('img, canva
   window.addEventListener('focus', off); window.addEventListener('pageshow', off); })();
 applyFrameColor();   // ショップで選んだ額縁の色
 // 公開サイトでは、ブラウザやホーム画面のアプリが古い版を覚えていても、新しい版が出ていたら自動で読み込み直す
-const BUILD = '20261212071702';
+const BUILD = '20261212072115';
 (function checkUpdate(){
   if (!/github\.io$/.test(location.hostname)) return;
   const run = () => fetch(location.pathname + '?nocache=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
