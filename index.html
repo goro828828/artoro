@@ -2366,13 +2366,15 @@ function simulatePass(){
   const s = S.settings, place = curPlace();
   const ok = a => !isBlocked(a.handle) && (!s.receiveTags.length || museumOf(a)[0].tags.some(t => s.receiveTags.includes(t)));
   const byPerson = {}; REAL_LIST.filter(a => ok(a) && !gachaOnly(a)).forEach(a => (byPerson[shownHandle(a)] ||= []).push(a));   // 同じ人の別アカウントは1人として数える
-  const people = Object.values(byPerson).map(as => pick(as));
+  // さっきの一覧に出た人は、次の一覧には出さない。続けて押しても毎回8人以上を出せるように、1回の人数は「全員−8人」までにする
+  const total = Object.keys(byPerson).length, prev = new Set(S.demoPrev || []);
+  const people = Object.entries(byPerson).filter(([k]) => !prev.has(k)).map(([, as]) => pick(as));
   for (let i = people.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [people[i], people[j]] = [people[j], people[i]]; }
-  const n = Math.min(people.length, 8 + Math.floor(Math.random() * 5));
+  const n = Math.min(people.length, 8 + Math.floor(Math.random() * 5), Math.max(8, total - 8));
   if (!n){ toast('近くにいたのは、受け取る条件に合わない人だけでした'); return; }
   const got = {}; S.encounters.forEach(e => { if (!e.live && e.pickedId) got[e.work.artist.handle] = e.pickedId; });   // もう作品をもらった人は、また出会っても「もらった」のまま
   S.encounters = S.encounters.filter(e => e.live || isAIWork(e.work));   // 前のデモのすれ違いは入れ替える（もらった作品はそのまま）
-  const now = Date.now();
+  const now = Date.now(); S.demoPrev = people.slice(0, n).map(shownHandle);
   people.slice(0, n).forEach((a, i) => { S.encounters.push({ id: uid(), source:'pass', place, at: now - i*1000, work: museumOf(a)[0], pickedId: got[a.handle] || null }); });
   if (s.notifyPass) notify(`${place.name}で${n}人とすれ違いました。美術館から好きな作品を1点ずつもらえます`, null, S.encounters[S.encounters.length - n].id);
   UI.carIndex = 0; UI.selPin = null; save(); render(); toast(`${s.location === 'off' ? '' : place.name + 'で'}${n}人とすれ違いました`);
@@ -2838,7 +2840,7 @@ document.addEventListener('dragstart', e => { if (e.target.closest?.('img, canva
   window.addEventListener('focus', off); window.addEventListener('pageshow', off); })();
 applyFrameColor();   // ショップで選んだ額縁の色
 // 公開サイトでは、ブラウザやホーム画面のアプリが古い版を覚えていても、新しい版が出ていたら自動で読み込み直す
-const BUILD = '20261212100302';
+const BUILD = '20261212100809';
 (function checkUpdate(){
   if (!/github\.io$/.test(location.hostname)) return;
   const run = () => fetch(location.pathname + '?nocache=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
