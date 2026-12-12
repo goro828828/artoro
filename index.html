@@ -555,6 +555,7 @@ body.shield img,body.shield canvas{filter:blur(40px)}
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <linearGradient id="fgrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4b4b4b"/><stop offset=".45" stop-color="#1b1b1b"/><stop offset=".7" stop-color="#2e2e2e"/><stop offset="1" stop-color="#0e0e0e"/></linearGradient>
+  <linearGradient id="fgold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F6E3A1"/><stop offset=".45" stop-color="#C9A04A"/><stop offset=".7" stop-color="#E8CC7E"/><stop offset="1" stop-color="#9C7428"/></linearGradient>
   <radialGradient id="ocean" cx=".38" cy=".32" r=".75"><stop offset="0" stop-color="#7FD6FF"/><stop offset=".45" stop-color="#1E90EC"/><stop offset="1" stop-color="#0B4DB8"/></radialGradient>
   <radialGradient id="gloss" cx=".32" cy=".26" r=".42"><stop offset="0" stop-color="#fff" stop-opacity=".75"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
   <radialGradient id="rim" cx=".5" cy=".5" r=".5"><stop offset=".78" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#05306f" stop-opacity=".45"/></radialGradient>
@@ -1066,24 +1067,25 @@ function art(seed, style, aspect = [4,5], base = 520){
 const src = w => w.img || art(w.seed, w.style, w.aspect);
 
 /* ================= baroque frame ================= */
-function frameSVG(W, H){
+function frameSVG(W, H, gold){   // gold: 何枚かでひとつの作品（組作品）は金の額にして見分けやすくする
+  const g = gold ? 'url(#fgold)' : 'url(#fgrad)';
   const t = Math.min(W, H) * .11, d = t * .45, k = t * .42;
   const star = (x, y, s) => `M${x},${y-s}Q${x},${y} ${x+s},${y}Q${x},${y} ${x},${y+s}Q${x},${y} ${x-s},${y}Q${x},${y} ${x},${y-s}Z`;
   const outer = `M0,0Q${W/4},${d} ${W/2},0Q${3*W/4},${d} ${W},0Q${W-d},${H/4} ${W},${H/2}Q${W-d},${3*H/4} ${W},${H}Q${3*W/4},${H-d} ${W/2},${H}Q${W/4},${H-d} 0,${H}Q${d},${3*H/4} 0,${H/2}Q${d},${H/4} 0,0Z`;
   const hole = `M${t},${t}V${H-t}H${W-t}V${t}Z`;
-  const bulbs = [[0,0],[W,0],[W,H],[0,H]].map(([x,y]) => `<circle cx="${x + (x ? -k*.55 : k*.55)}" cy="${y + (y ? -k*.55 : k*.55)}" r="${k}" fill="url(#fgrad)"/>`).join('');
+  const bulbs = [[0,0],[W,0],[W,H],[0,H]].map(([x,y]) => `<circle cx="${x + (x ? -k*.55 : k*.55)}" cy="${y + (y ? -k*.55 : k*.55)}" r="${k}" fill="${g}"/>`).join('');
   const stars = [[t*.42,t*.42,t*.36],[W-t*.42,t*.42,t*.36],[W-t*.42,H-t*.42,t*.36],[t*.42,H-t*.42,t*.36],[W/2,t*.38,t*.27],[W/2,H-t*.38,t*.27],[t*.38,H/2,t*.27],[W-t*.38,H/2,t*.27]].map(a => star(...a)).join('');
-  return `<svg class="fr" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${bulbs}<path d="${outer}${hole}" fill="url(#fgrad)" fill-rule="evenodd"/>
+  return `<svg class="fr" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${bulbs}<path d="${outer}${hole}" fill="${g}" fill-rule="evenodd"/>
     <rect x="${t*.5}" y="${t*.5}" width="${W-t}" height="${H-t}" fill="none" stroke="#6b6b6b" stroke-width="${t*.07}" rx="${t*.15}"/>
     <rect x="${t-1}" y="${t-1}" width="${W-2*t+2}" height="${H-2*t+2}" fill="none" stroke="#9a9a9a" stroke-width="2"/>
     <rect x="${t*.82}" y="${t*.82}" width="${W-t*1.64}" height="${H-t*1.64}" fill="none" stroke="#000" stroke-opacity=".6" stroke-width="${t*.12}"/>
-    <path d="${stars}" fill="#D9D1C1"/></svg>`;
+    <path d="${stars}" fill="${gold ? '#FFFDF5' : '#D9D1C1'}"/></svg>`;
 }
 function frame(w, opts = {}){
   const W = 400, H = Math.round(400 * w.aspect[1] / w.aspect[0]) + 20, t = Math.min(W, H) * .11;
   return `<div class="frame" style="aspect-ratio:${W}/${H}">
     <img class="art" src="${src(w)}" alt="${esc(w.title)}" style="left:${t/W*100}%;top:${t/H*100}%;width:${(W-2*t)/W*100}%;height:${(H-2*t)/H*100}%" loading="lazy" draggable="false">
-    ${frameSVG(W, H)}${opts.ribbon ? `<span class="ribbon" style="left:${t/W*100 + 5}%;top:${t/H*100 * .55}%">サムネ</span>` : ''}</div>`;
+    ${frameSVG(W, H, w.frame === 'gold')}${opts.ribbon ? `<span class="ribbon" style="left:${t/W*100 + 5}%;top:${t/H*100 * .55}%">サムネ</span>` : ''}</div>`;
 }
 
 /* ================= sample world ================= */
@@ -1148,6 +1150,13 @@ const REAL_ARTISTS = [
     ['01.jpg','ビリケンさん',['デジタルアート','写真','オリジナル'],[360,508]], ['02.jpg','さんさん',['イラスト','キャラクター','オリジナル'],[784,1100]],
     ['03.jpg','さんさん背後',['イラスト','キャラクター','オリジナル'],[784,1100]], ['04.jpg','母音選手権',['デジタルアート','イラスト','オリジナル'],[500,685]],
     ['05.jpg','',['写真','オリジナル'],[825,1100]] ] },
+  // ベリさん。サムネは輝く笑顔。「Make up!」は3枚でひとつの作品なので、説明文に書いて金の額にする。リンクとアイコンはInstagram
+  { name:'ベリ', handle:'beri_0214', dir:'beri', icon:'icon.jpg', link:{ url:'https://www.instagram.com/beri_0214/', label:'instagram.com/beri_0214' }, works:[
+    ['01.jpg','輝く笑顔',['イラスト','デジタルアート','オリジナル'],[742,1100]], ['02.jpg','レゼ',['ファンアート','チェンソーマン','イラスト'],[923,1100]],
+    ['03.jpg','Show window',['イラスト','デジタルアート','オリジナル'],[1100,743]],
+    ['04.jpg','Make up!',['イラスト','オリジナル'],[825,1100],'3枚でひとつの作品「Make up!」です（1枚目／3枚）',{ frame:'gold' }],
+    ['05.jpg','Make up!',['イラスト','オリジナル'],[641,1100],'3枚でひとつの作品「Make up!」です（2枚目／3枚）',{ frame:'gold' }],
+    ['06.jpg','Make up!',['イラスト','オリジナル'],[642,1100],'3枚でひとつの作品「Make up!」です（3枚目／3枚）',{ frame:'gold' }] ] },
   // SSRさん。作品1点だけの単独アカウント
   { name:'SSR', handle:'ssr', dir:'ssr', works:[
     ['01.jpg','SSR',['写真'],[777,1100]] ] },
@@ -1182,7 +1191,7 @@ const artistInfo = a => { const r = a && REAL_BY[a.handle]; return r ? { name: r
 // 説明文の中のURLは、押せるリンクにする（表示は「https://」と末尾の「/」を省いた短い形）
 const linkify = t => esc(t).replace(/https?:\/\/[^\s<"']+/g, u => `<a href="${u}" target="_blank" rel="noopener" class="caplink">${u.replace(/^https?:\/\//, '').replace(/\/$/, '')}</a>`);
 function realMuseum(a){ const r = REAL_BY[a.handle], info = artistInfo(r);
-  return r.works.map(([f, title, tags, aspect, desc], i) => ({ id: r.handle + ':' + i, img: `img/works/${r.dir}/${f}`, aspect, title: title || '無題', desc: desc || '', tags: tags.slice(), artist: info, at: Date.parse('2026-11-01T10:00:00+09:00') + i * 86400e3 })); }
+  return r.works.map(([f, title, tags, aspect, desc, more], i) => ({ ...(more || {}), id: r.handle + ':' + i, img: `img/works/${r.dir}/${f}`, aspect, title: title || '無題', desc: desc || '', tags: tags.slice(), artist: info, at: Date.parse('2026-11-01T10:00:00+09:00') + i * 86400e3 })); }
 const ARTISTS = [
   ...REAL_ARTISTS.map(artistInfo),
   {name:'霧島ねね',handle:'nene_kirishima'},{name:'みなと',handle:'minato.draws'},{name:'Sora Ito',handle:'sora_ito'},
@@ -1324,7 +1333,7 @@ aiDefaults(); pruneDemo(); try { localStorage.setItem(KEY, JSON.stringify(S)); }
     if (e.work.id !== t.id || e.work.img !== t.img || e.work.title !== t.title){ e.work = t; added = true; } });   // サムネが変わったら差し替える
   // 実在の作家の作品は、タイトル・タグを最新のデータに合わせる（もらった作品も含む）
   const fresh = w => { if (!isReal(w?.artist)) return; const n = realMuseum(REAL_BY[w.artist.handle]).find(x => x.id === w.id); if (!n) return;
-    if (n.title !== w.title || n.tags.join() !== w.tags.join() || n.artist.name !== w.artist.name){ w.title = n.title; w.tags = n.tags.slice(); w.artist = n.artist; added = true; } };
+    if (n.title !== w.title || n.tags.join() !== w.tags.join() || n.artist.name !== w.artist.name || n.desc !== (w.desc || '') || n.frame !== w.frame){ w.title = n.title; w.tags = n.tags.slice(); w.artist = n.artist; w.desc = n.desc; if (n.frame) w.frame = n.frame; else delete w.frame; added = true; } };
   (S.encounters || []).forEach(e => fresh(e.work)); (S.collection || []).forEach(c => fresh(c.work));
   if (added) try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){}
 })();
@@ -2800,7 +2809,7 @@ document.addEventListener('dragstart', e => { if (e.target.closest?.('img, canva
   window.addEventListener('focus', off); window.addEventListener('pageshow', off); })();
 applyFrameColor();   // ショップで選んだ額縁の色
 // 公開サイトでは、ブラウザやホーム画面のアプリが古い版を覚えていても、新しい版が出ていたら自動で読み込み直す
-const BUILD = '20261212082007';
+const BUILD = '20261212091521';
 (function checkUpdate(){
   if (!/github\.io$/.test(location.hostname)) return;
   const run = () => fetch(location.pathname + '?nocache=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
