@@ -1233,7 +1233,7 @@ function rollDay(){ const t = todayKey(); if (S.coins.date !== t) S.coins = { da
 rollDay();
 if (S.coinDaily !== COIN_DAILY){ S.coins = { date: todayKey(), n: COIN_DAILY }; S.coinDaily = COIN_DAILY; save(); }   // 5枚の頃のデータを100枚にそろえる
 
-const UI = { tab:'home', homeMode:'pass', carIndex:0, ptab:'mine', pfilter:'all', cat:0, pages:[], selPin:null, sq:'' };
+const UI = { splash:'silent', tab:'home', homeMode:'pass', carIndex:0, ptab:'mine', pfilter:'all', cat:0, pages:[], selPin:null, sq:'' };
 const isBlocked = h => S.blocked.some(b => b.handle === h);
 const coll = () => S.collection.filter(c => !isBlocked(c.work.artist.handle)).sort((a,b) => b.at - a.at);
 const encs = () => (S.encounters || []).filter(e => !isBlocked(e.work.artist.handle)).sort((a,b) => b.at - a.at);
@@ -1985,7 +1985,7 @@ function render(){
 const HOME_BGMS = [['classic', 'オルゴール風（最初期）', 'ピアノのアルペジオとベルのやさしい曲'], ['jazz', 'ジャズ（最新）', 'お店で流れるような軽快なジャズ'], ['pop', 'シティポップ', '明るく弾むエレピのバンド']];
 function bgmName(){ const n = bgmName0(); return n === 'home' ? ({ jazz: 'home', pop: 'home_pop' }[S.settings.homeBgm] || 'home_classic') : n; }
 function bgmName0(){
-  if (UI.splash) return UI.splash;   // 起動画面のあいだは起動用の曲
+  if (UI.splash) return UI.splash;   // 起動画面（注意・虹色のロゴ）のあいだは曲を流さない。「タップしてはじめる」で解除
   const P = topPage();
   if (P){ if (P.type === 'settings' && P.page === 'sound' && UI.bgmPreview) return UI.bgmPreview;
     if (P.type === 'shop') return 'shop';
@@ -2487,7 +2487,7 @@ function showSplash(){
     tm = setTimeout(loop, 2000); };
   el.addEventListener('pointerdown', () => { if (el.classList.contains('p5') && !started) idle(); });
   el.querySelector('.sp-mid').addEventListener('click', () => { if (el.classList.contains('p5') && !started) logoPlay(); });
-  el.querySelector('.sp-start').addEventListener('click', e => { e.stopPropagation(); if (started) return; started = true; el.classList.add('out'); Sound.unlock(); Sound.bgm(bgmName()); setTimeout(() => el.remove(), 600); });
+  el.querySelector('.sp-start').addEventListener('click', e => { e.stopPropagation(); if (started) return; started = true; el.classList.add('out'); Sound.unlock(); UI.splash = null; Sound.bgm(bgmName()); setTimeout(() => el.remove(), 600); });
 }
 // 起動するたびに、虹色のロゴより前に出す注意。背景をタップしても閉じない（ボタンで閉じると、ロゴの演出がはじまる）
 function showWarning(then){
@@ -2510,7 +2510,7 @@ document.addEventListener('dragstart', e => { if (e.target.closest?.('img, canva
   window.addEventListener('focus', off); window.addEventListener('pageshow', off); })();
 applyFrameColor();   // ショップで選んだ額縁の色
 // 公開サイトでは、ブラウザやホーム画面のアプリが古い版を覚えていても、新しい版が出ていたら自動で読み込み直す
-const BUILD = '20261212054841';
+const BUILD = '20261212055139';
 (function checkUpdate(){
   if (!/github\.io$/.test(location.hostname)) return;
   const run = () => fetch(location.pathname + '?nocache=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
