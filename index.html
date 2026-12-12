@@ -416,6 +416,9 @@ body.shield img,body.shield canvas{filter:blur(40px)}
 .orbit .s1{animation-delay:-.5s,-1.8s}.orbit .s2{animation-delay:-1s,-3.6s}.orbit .s3{animation-delay:-1.5s,-5.4s}.orbit .s4{animation-delay:-2s,-7.2s}
 @keyframes orbTw{0%,100%{transform:scale(.55);opacity:.45}50%{transform:scale(1.1);opacity:1}}
 @keyframes orbFill{0%,16%{fill:#E8583F}20%,36%{fill:#F2C14E}40%,56%{fill:#B3D73F}60%,76%{fill:#5F98F7}80%,96%{fill:#8068E0}100%{fill:#E8583F}}
+.orbit{cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.orbit.pop .ostar,.orbit.pop .odot{animation:orbPop .8s ease-out,orbFill 9s linear infinite}
+@keyframes orbPop{0%{transform:scale(.6);opacity:.6}35%{transform:scale(1.7);opacity:1}100%{transform:scale(1);opacity:.85}}
 @media (prefers-reduced-motion:reduce){.orbit .ostar,.orbit .odot{animation:orbFill 9s linear infinite;transform:none}}
 .home.isempty .car-empty{flex:1;align-content:center;padding:16px}
 .home.isempty .demo{padding-top:0;margin-bottom:6px}
@@ -1347,7 +1350,9 @@ function pruneDemo(){ const d = (S.encounters || []).filter(e => !e.live && !isA
   S.encounters = S.encounters.filter(e => !drop.has(e.id)); return true; }
 // 実機のすれ違い用：端末ごとのID（だれかは分からない乱数）と合言葉、送った画像の記録、すれ違った人の美術館
 (function liveInit(){ const r = n => { const a = new Uint8Array(n); crypto.getRandomValues(a); return [...a].map(x => 'abcdefghijklmnopqrstuvwxyz0123456789'[x % 36]).join(''); };
-  S.live ||= { on: false }; if (!S.live.pid){ S.live.pid = r(20); S.live.sec = r(32); } S.live.up ||= {}; S.live.met ||= {}; S.remote ||= {}; })();
+  S.live ||= { on: false }; if (!S.live.pid){ S.live.pid = r(20); S.live.sec = r(32); } S.live.up ||= {}; S.live.met ||= {}; S.remote ||= {}; 
+  // 初期のユーザーID（me_artoro）は全員同じなので、端末ごとに別のIDにする
+  if (S.me && (!S.me.handle || S.me.handle === 'me_artoro')){ S.me.handle = 'user_' + S.live.pid.slice(0, 6); save(); } })();
 // AIの作品（自動で描いた作品）は、ガチャとホームのすれ違いには出さない。
 // 自分の作品が1点もないときの「初期設定」として、今までのAI作品から3点（同じタイトル・同じ作品は選ばない）を初回に1度だけ抽選して覚えておく
 const isAIWork = w => !!w && !w.img && !isReal(w.artist) && !w.artist?.rid;
@@ -1458,15 +1463,16 @@ function orbitSVG(){
 }
 // 輪：円。床に落としたコインが最後にくるくる揺れるように、傾いたまま傾く向きが回っていく。
 // 輪の位置だけを立体で計算して、流れ星は画面の上に描くので、どの向きでも線の太さは変わらない（両端が細く、まんなかが太い）
-const ORB = { raf: 0, R: 74, cx: 150, cy: 66, base: 64 * Math.PI / 180, tilt: 20 * Math.PI / 180, W: 3.2, T: 4.3, P: 3.5, L: .24, M: 36 };
+const ORB = { raf: 0, R: 74, cx: 150, cy: 66, base: 64 * Math.PI / 180, tilt: 20 * Math.PI / 180, W: 3.2, T: 4.3, P: 3.5, L: .24, M: 36,
+  t: 0, last: 0, boost: 0, io: null, vis: new Set() };
 function orbPoint(th, ph){
-  // 円の上の点 (R cosθ, R sinθ, 0) を Rx(base)·Rz(φ)·Rx(tilt)·Rz(-φ) でまわす
+  // 円の上の点 (R cosθ, R sinθ, 0) を Rx(base)·Rz(φ)·Rx(tilt)·Rz(-φ) でまわす。z は手前ほど大きい
   let x = ORB.R * Math.cos(th), y = ORB.R * Math.sin(th), z = 0, c, s2, t;
   c = Math.cos(-ph); s2 = Math.sin(-ph); t = x * c - y * s2; y = x * s2 + y * c; x = t;
   c = Math.cos(ORB.tilt); s2 = Math.sin(ORB.tilt); t = y * c - z * s2; z = y * s2 + z * c; y = t;
   c = Math.cos(ph); s2 = Math.sin(ph); t = x * c - y * s2; y = x * s2 + y * c; x = t;
   c = Math.cos(ORB.base); s2 = Math.sin(ORB.base); t = y * c - z * s2; z = y * s2 + z * c; y = t;
-  return [ORB.cx + x, ORB.cy + y];
+  return [ORB.cx + x, ORB.cy + y, z];
 }
 function orbComet(head, ph){
   const P = [], { M, L, W } = ORB;
@@ -1475,18 +1481,38 @@ function orbComet(head, ph){
   P.forEach((p, i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(M, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], n = Math.hypot(dx, dy) || 1;
     const w = W * (i / M) ** 1.4 + .15;
     left.push([p[0] - dy / n * w, p[1] + dx / n * w]); right.push([p[0] + dy / n * w, p[1] - dx / n * w]); });
-  // 先端（頭）は丸く閉じる
+  // 先端（頭）は丸く閉じる。奥を通るときは少し薄く（太さは変えない）
   const f = q => q[0].toFixed(1) + ' ' + q[1].toFixed(1), r = (W + .15).toFixed(2), rr = right.reverse();
-  return 'M' + left.map(f).join('L') + `A${r} ${r} 0 0 0 ${f(rr[0])}L` + rr.slice(1).map(f).join('L') + 'Z';
+  return { d: 'M' + left.map(f).join('L') + `A${r} ${r} 0 0 0 ${f(rr[0])}L` + rr.slice(1).map(f).join('L') + 'Z',
+    op: (.42 + .58 * (P[M][2] / ORB.R + 1) / 2).toFixed(2) };
+}
+// タップすると、ひととき速く回って星がきらっと光る
+function orbTap(sv){
+  ORB.boost = Math.min(ORB.boost + 3.5, 7);
+  sv.classList.remove('pop'); void sv.getBoundingClientRect(); sv.classList.add('pop');
+  clearTimeout(sv._pop); sv._pop = setTimeout(() => sv.classList.remove('pop'), 800);
 }
 function orbitRun(){
+  const svgs = document.querySelectorAll('svg.orbit');
+  // 画面に見えている間だけ動かす（電池の節約）
+  if (!ORB.io && 'IntersectionObserver' in window){
+    ORB.io = new IntersectionObserver(es => { es.forEach(e => e.isIntersecting ? ORB.vis.add(e.target) : ORB.vis.delete(e.target)); if (ORB.vis.size) orbitRun(); });
+    document.addEventListener('pointerdown', e => { const sv = e.target.closest?.('svg.orbit'); if (sv) orbTap(sv); });
+  }
+  svgs.forEach(sv => { if (!sv._io){ sv._io = 1; ORB.io?.observe(sv); } });
   if (ORB.raf) return;
   const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   const step = now => {
-    const svgs = document.querySelectorAll('svg.orbit'); if (!svgs.length){ ORB.raf = 0; return; }
-    const t = still ? 0 : now / 1000, ph = t / ORB.P * Math.PI * 2, h = -t / ORB.T * Math.PI * 2;
-    const da = orbComet(h, ph), db = orbComet(h + Math.PI, ph);
-    svgs.forEach(sv => { sv.querySelector('.ocomet.a')?.setAttribute('d', da); sv.querySelector('.ocomet.b')?.setAttribute('d', db); });
+    const all = [...document.querySelectorAll('svg.orbit')];
+    ORB.vis.forEach(sv => { if (!sv.isConnected) ORB.vis.delete(sv); });
+    const show = ORB.io ? all.filter(sv => ORB.vis.has(sv)) : all;
+    if (!show.length && !still){ ORB.raf = 0; ORB.last = 0; return; }
+    const dt = ORB.last ? Math.min(now - ORB.last, 100) / 1000 : 0; ORB.last = now;
+    ORB.t += dt * (1 + ORB.boost); ORB.boost *= Math.exp(-dt * 1.6); if (ORB.boost < .01) ORB.boost = 0;
+    const t = still ? 0 : ORB.t, ph = t / ORB.P * Math.PI * 2, h = -t / ORB.T * Math.PI * 2;
+    const ca = orbComet(h, ph), cb = orbComet(h + Math.PI, ph);
+    (still ? all : show).forEach(sv => { const a = sv.querySelector('.ocomet.a'), b = sv.querySelector('.ocomet.b');
+      a?.setAttribute('d', ca.d); a?.setAttribute('opacity', ca.op); b?.setAttribute('d', cb.d); b?.setAttribute('opacity', cb.op); });
     ORB.raf = still ? 0 : requestAnimationFrame(step);
   };
   ORB.raf = requestAnimationFrame(step);
@@ -2588,6 +2614,9 @@ function liveReceive(near){
   const s = S.settings, t = todayKey(); rollDay(); const got = [];
   for (const u of near){
     if (u?.pid && S.remote[u.pid]) Object.assign(S.remote[u.pid], { avatarSeed: u.avatarSeed, av: u.av || null, bio: u.bio || '', link: u.link || '' });   // アイコンを変えた人は新しいアイコンに
+    // ほかの人と同じIDなら、端末ごとの印を付けて分ける（一度決めたら変えない）
+    const taken = h => h === S.me.handle || REAL_BY[h] || Object.entries(S.remote).some(([p, x]) => p !== u.pid && x.handle === h) || (S.encounters || []).some(e => e.work.artist.handle === h && e.work.artist.rid !== u.pid);
+    if (u?.pid) u.handle = S.remote[u.pid]?.handle || (taken(u.handle) ? `${u.handle}_${u.pid.slice(0, 4)}` : u.handle);
     if (!u?.pid || !u.works?.length || isBlocked(u.handle) || S.live.met[u.pid] === t) continue;
     if (S.passLog.count >= s.dailyLimit){ toast(`今日は上限の${s.dailyLimit}人に達しました。上限は設定で変えられます。`); break; }
     S.remote[u.pid] = { name: u.name, handle: u.handle, bio: u.bio || '', link: u.link || '', avatarSeed: u.avatarSeed, av: u.av || null, works: u.works, at: Date.now() };
@@ -3031,7 +3060,7 @@ document.addEventListener('dragstart', e => { if (e.target.closest?.('img, canva
   window.addEventListener('focus', off); window.addEventListener('pageshow', off); })();
 applyFrameColor();   // ショップで選んだ額縁の色
 // 公開サイトでは、ブラウザやホーム画面のアプリが古い版を覚えていても、新しい版が出ていたら自動で読み込み直す
-const BUILD = '20261212113850';
+const BUILD = '20261212115848';
 (function checkUpdate(){
   if (!/github\.io$/.test(location.hostname)) return;
   const run = () => fetch(location.pathname + '?nocache=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
