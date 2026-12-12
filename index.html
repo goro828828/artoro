@@ -2325,7 +2325,9 @@ function liveBtn(){
 }
 // すれ違いで見せる作品：すれ違いに使う展示室の、自分で飾った作品（サムネが先頭）。非公開のときは送らない
 function liveShared(){ if (S.me.private) return []; const al = passAlbum(); if (!al) return [];
-  const ws = albumWorks(al).filter(w => w.img); const t = ws.findIndex(w => w.id === al.thumbId); if (t > 0) ws.unshift(...ws.splice(t, 1));
+  // 画像の作品はそのまま。初期設定のAI作品など自動で描く作品は、その場で画像にして送る
+  const big = w => { const a = w.aspect || [4,5]; return a[0] >= a[1] ? 1100 : Math.round(1100 * a[0] / a[1]); };
+  const ws = albumWorks(al).filter(w => w.img || w.seed != null).map(w => w.img ? w : { ...w, img: art(w.seed, w.style, w.aspect, big(w)), _h: hash(`${w.seed}:${w.style}:${w.aspect}`) }); const t = ws.findIndex(w => w.id === al.thumbId); if (t > 0) ws.unshift(...ws.splice(t, 1));
   return ws.slice(0, 12); }
 const liveWid = w => String(w.id).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40) || 'w' + hash(String(w.id));
 // 始めるたびに、美術館を設定することをすすめる
@@ -2368,7 +2370,7 @@ async function liveName(lat, lng){
 }
 // 自分の作品の画像を預ける（変わった作品だけ。長い辺1100pxのJPEGにしてから送る）
 async function liveUpload(ws){
-  for (const w of ws){ const h = hash(w.img), id = liveWid(w); if (S.live.up[id] === h) continue;
+  for (const w of ws){ const h = w._h || hash(w.img), id = liveWid(w); if (S.live.up[id] === h) continue;
     const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = w.img; });
     const k = Math.min(1, 1100 / Math.max(img.naturalWidth, img.naturalHeight)), cv = document.createElement('canvas'); cv.width = Math.round(img.naturalWidth * k); cv.height = Math.round(img.naturalHeight * k);
     cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height); const blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', .82));
@@ -2770,7 +2772,7 @@ document.addEventListener('dragstart', e => { if (e.target.closest?.('img, canva
   window.addEventListener('focus', off); window.addEventListener('pageshow', off); })();
 applyFrameColor();   // ショップで選んだ額縁の色
 // 公開サイトでは、ブラウザやホーム画面のアプリが古い版を覚えていても、新しい版が出ていたら自動で読み込み直す
-const BUILD = '20261212074318';
+const BUILD = '20261212074410';
 (function checkUpdate(){
   if (!/github\.io$/.test(location.hostname)) return;
   const run = () => fetch(location.pathname + '?nocache=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
