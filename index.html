@@ -2682,7 +2682,7 @@ function showSplash(){
     tm = setTimeout(loop, 2000); };
   el.addEventListener('pointerdown', () => { if (el.classList.contains('p5') && !started) idle(); });
   el.querySelector('.sp-mid').addEventListener('click', () => { if (el.classList.contains('p5') && !started) logoPlay(); });
-  el.querySelector('.sp-start').addEventListener('click', e => { e.stopPropagation(); if (started) return; started = true; el.classList.add('out'); Sound.unlock(); UI.splash = null; Sound.bgm(bgmName()); setTimeout(() => el.remove(), 600); });
+  el.querySelector('.sp-start').addEventListener('click', e => { e.stopPropagation(); if (started) return; started = true; el.classList.add('out'); Sound.unlock(); UI.splash = null; Sound.bgm(bgmName()); setTimeout(() => el.remove(), 600); liveResume(); });
 }
 // 起動するたびに、虹色のロゴより前に出す注意。背景をタップしても閉じない（ボタンで閉じると、ロゴの演出がはじまる）
 function showWarning(then){
@@ -2706,7 +2706,7 @@ document.addEventListener('dragstart', e => { if (e.target.closest?.('img, canva
   window.addEventListener('focus', off); window.addEventListener('pageshow', off); })();
 applyFrameColor();   // ショップで選んだ額縁の色
 // 公開サイトでは、ブラウザやホーム画面のアプリが古い版を覚えていても、新しい版が出ていたら自動で読み込み直す
-const BUILD = '20261212070553';
+const BUILD = '20261212070949';
 (function checkUpdate(){
   if (!/github\.io$/.test(location.hostname)) return;
   const run = () => fetch(location.pathname + '?nocache=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
@@ -2716,8 +2716,11 @@ const BUILD = '20261212070553';
   }).catch(() => {});
   run(); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') run(); });
 })();
-// 実際のすれ違いがオンのまま閉じていたら、続きから（位置情報の許可がないときは静かに止める）。アプリに戻ったらすぐ確かめる
-if (S.live?.on) liveBegin(true);
+// 実際のすれ違いがオンのまま閉じていたら、「タップしてはじめる」のあとで続きから。
+// 最初の画面では位置情報の確認を出さない：すでに許可されているときだけ再開し、それ以外は静かにオフにする。アプリに戻ったらすぐ確かめる
+async function liveResume(){ if (!S.live?.on || LV.watch != null) return;
+  let ok = false; try { ok = (await navigator.permissions?.query({ name: 'geolocation' }))?.state === 'granted'; } catch {}
+  if (ok) liveBegin(true); else { S.live.on = false; save(); if (UI.tab === 'home' && !UI.pages.length) render(); } }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && S.live?.on) liveTick(); });
 showWarning(showSplash);
 </script>
