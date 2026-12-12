@@ -280,6 +280,13 @@ body.shield img,body.shield canvas{filter:blur(40px)}
 .uworks button{aspect-ratio:1;border-radius:10px;overflow:hidden;background:var(--bg2)}
 .uworks img{width:100%;height:100%;object-fit:cover;display:block}
 .ubio{margin:2px 0 4px;font-size:13px;color:#444;white-space:pre-wrap;max-width:320px}
+.usafe{display:flex;justify-content:center;gap:18px;margin-top:14px}
+.usafe button{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;color:var(--muted);padding:6px 4px}
+.usafe svg{width:13px;height:13px}
+.repdlg{width:min(320px,100%);text-align:left}.repdlg h2,.repdlg>p{text-align:center}
+.reps{display:grid;gap:2px;margin:0 0 8px}.reps label,.repblk{display:flex;align-items:center;gap:8px;font-size:13px;padding:6px 4px}
+.reps input,.repblk input{accent-color:var(--coral);width:16px;height:16px}.repblk{color:#555;margin-bottom:6px}
+.gsmsg{font-size:12px;color:#555;background:var(--bg2);border-radius:12px;padding:10px 12px;margin:10px 0 0}
 .ucredit{font-size:10.5px;color:var(--muted);margin:6px 0 0}
 .wall-owner .olink{margin-left:auto;max-width:52%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;font-weight:700;color:var(--blue,#4CA0FF);background:#EEF5FF;border-radius:999px;padding:6px 12px;text-decoration:none}
 .wall-owner span{font-size:11px;color:var(--muted);display:block;line-height:1.2}
@@ -633,6 +640,7 @@ const I = {
   image:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="m4 18 5-5 4 4 3-3 4.5 4.5"/></svg>',
   lock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg>',
   block:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8.5"/><path d="m6 6 12 12"/></svg>',
+  flag:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg>',
   data:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><ellipse cx="12" cy="6" rx="7.5" ry="2.8"/><path d="M4.5 6v12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8V6M4.5 12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8"/></svg>',
   help:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.5a2.5 2.5 0 1 1 3.4 2.3c-.6.3-1 .8-1 1.5v.5"/><circle cx="12" cy="16.8" r=".6" fill="currentColor"/></svg>',
   info:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5"/><circle cx="12" cy="7.8" r=".6" fill="currentColor"/></svg>',
@@ -1430,10 +1438,10 @@ const DEMO_BIOS = ['こんにちは！絵を描くのが好きです。', 'よ�
   'よろしくお願いします！すれ違えてうれしいです。', '好きなものを好きなように描いています。', 'はじめまして、よろしくお願いします。', 'こんにちは。美術館をのぞいてもらえるとうれしいです。',
   'ゆっくり作品を増やしていきます。よろしくお願いします。', 'こんにちは！今日もいい一日になりますように。', '見てくださってありがとうございます。', 'よろしくお願いします。気軽にどうぞ。'];
 const userBio = a => a.rid ? (S.remote?.[a.rid]?.bio || '') : DEMO_BIOS[hash(a.handle) % DEMO_BIOS.length];
-const userLink = a => { const r = REAL_BY[a.handle]; if (r?.link) return r.link; const u = a.rid && S.remote?.[a.rid]?.link; return u && okLink(u) ? { url: u, label: linkLabel(u) } : null; };
+const userLink = a => { const r = !a.rid && REAL_BY[a.handle]; if (r?.link) return r.link; const u = a.rid && S.remote?.[a.rid]?.link; return u && okLink(u) ? { url: u, label: linkLabel(u) } : null; };
 const meAv = () => S.me.avatarImg || art(S.me.avatarSeed, 0, [1,1], 140);   // 自分で選んだ画像があればそれ、なければ自動で描いたアイコン
-const artistAv = a => { const r = REAL_BY[a.handle]; if (r && r.icon) return `img/works/${r.dir}/${r.icon}?v=2`;
-  const u = a.rid && S.remote?.[a.rid]; if (u?.av) return `${LIVE_API}/api/img?k=${encodeURIComponent(u.av)}`;   // すれ違った人が自分で選んだアイコン
+const artistAv = a => { const u = a.rid && S.remote?.[a.rid], r = !a.rid && REAL_BY[a.handle]; if (r && r.icon) return `img/works/${r.dir}/${r.icon}?v=2`;
+  if (u?.av) return `${LIVE_API}/api/img?k=${encodeURIComponent(u.av)}`;   // すれ違った人が自分で選んだアイコン
   return art(u && u.avatarSeed != null ? u.avatarSeed : hash(a.handle), 0, [1,1], 120); };
 // ホームのすれ違い：デモ中はデモのすれ違いだけ、実際に体験中は実際のすれ違いだけ（AIの作品は出さない）
 // 実際のすれ違いをしている間は、ホームには実際にすれ違った人だけを出す（デモの人は出さない。もらった作品はそのまま残る）
@@ -1848,6 +1856,7 @@ function propSVG(kind){
   return P[kind] || '';
 }
 function viewGacha(){
+  gachaPool();
   rollDay(); const cat = GACHA_CATS[UI.cat], n = S.coins.n, tap = !!UI.gPhase;
   const land = 'M20,90c18-30 52-34 70-18 10 9 4 24 20 30 22 8 30 34 12 46-20 13-46-6-62-10-22-5-48-14-40-48zM150,60c26-14 64-8 78 12 9 13-6 22-2 36 5 17 26 22 18 40-10 20-44 14-58 0-12-12-6-30-22-40-20-12-34-36-14-48zM290,120c16-12 44-10 54 6 8 13-8 26-24 30-22 5-46-20-30-36zM90,190c24-6 52 6 52 22s-30 26-50 18-24-36-2-40z';
   return `<div class="app pad-nav" style="position:relative">
@@ -1918,7 +1927,8 @@ function draw(){
   rollDay(); if (S.coins.n <= 0 || UI.gPhase) return;
   const cat = GACHA_CATS[UI.cat];
   const all = REAL_LIST.filter(a => !isBlocked(a.handle)).flatMap(realMuseum), ok = cat.tags ? all.filter(x => x.tags.some(t => cat.tags.includes(t))) : all;
-  const w = { ...pick(ok.length ? ok : all) };
+  const rw = Math.random() < 0.3 ? gachaRemote(cat) : null;   // 3割くらいで、ほかのユーザーの作品が出る
+  const w = rw || { ...pick(ok.length ? ok : all) };
   w.at = Date.now();
   const c = { id: uid(), source:'gacha', place:null, at: Date.now(), work: w };
   S.coins.n--; S.collection.push(c); if (S.settings.notifyGacha) notify(`ガチャで「${w.title}」（${w.artist.name}）が届きました`, c); save();
@@ -2148,7 +2158,8 @@ function pageDetail(P){
       ${place}
       ${P.from !== 'artist' ? `<button class="byline" data-act="toArtist"><img src="${artistAv(w.artist)}" alt="${esc(w.artist.name)}のプロフィール" data-act="openUser"><div><b>${esc(w.artist.name)}</b><br><span>@${esc(shownHandle(w.artist))}の美術館を見る</span></div>${I.chev}</button>` : ''}
     </div>
-    <div class="pillbtns"><button class="pbtn" data-act="back">戻る</button>${c ? `<button class="pbtn red" data-act="askDelete">削除する</button>` : canPick ? `<button class="pbtn blue" data-act="askPick">この作品をもらう</button>` : ''}</div>`);
+    <div class="pillbtns"><button class="pbtn" data-act="back">戻る</button>${c ? `<button class="pbtn red" data-act="askDelete">削除する</button>` : canPick ? `<button class="pbtn blue" data-act="askPick">この作品をもらう</button>` : ''}</div>
+    ${w.artist?.handle && !(w.artist.rid ? w.artist.rid === S.live.pid : w.artist.handle === S.me.handle && !REAL_BY[w.artist.handle]) && !isAIWork(w) ? `<div class="usafe"><button data-act="askBlock">${I.block}この人をブロック</button><button data-act="askReport">${I.flag || I.info}この作品を通報</button></div>` : ''}`);
 }
 // タグの候補。入力中は候補の欄だけ書き換える（入力欄を作り直すと、日本語の変換が1文字で確定してしまうため）
 function tagSugg(d){
@@ -2187,7 +2198,8 @@ function pageUser(P){
     ${last ? `<p class="ulast">${I.pin}最後のすれ違い：${where}</p>` : ''}
     <div class="uworks">${ws.slice(0, 6).map(w => `<button data-act="userMuseum" aria-label="${esc(w.title)}"><img src="${esc(src(w))}" alt=""></button>`).join('')}</div>
     <button class="pbtn red" data-act="userMuseum">${esc(a.name)}の美術館を見る</button>
-    <p class="ucredit">© ${esc(a.name)}　作品の無断転載・AI学習への利用を禁止します</p></div>`);
+    <p class="ucredit">© ${esc(a.name)}　作品の無断転載・AI学習への利用を禁止します</p>
+    <div class="usafe"><button data-act="askBlock">${I.block}ブロック</button><button data-act="askReport">${I.flag || I.info}通報</button></div></div>`);
 }
 function pageSettings(P){
   const shell = (t, b, r) => shellBase(t, b, r, false);
@@ -2207,7 +2219,9 @@ function pageSettings(P){
       <div class="sgroup"><h3>BGMを試聴</h3>${[['settings','設定'],['home','ホーム'],['gacha','ガチャ'],['museum','マイ美術館・他人の作品'],['shop','ショップ']].map(([k, l]) => `<button class="radio" role="radio" aria-checked="${(UI.bgmPreview || 'settings') === k}" data-bgmprev="${k}"><span class="lbl">${l}</span><span class="o"></span></button>`).join('')}</div>
       <p class="help">ブラウザの決まりで、最初に画面をタップしたときから音が鳴ります。スマホのマナーモードでは鳴らないことがあります。</p>`);
   if (p === 'notify') return shell('お知らせ', `${trow(s.notifyPass,'tNotifyPass','すれ違い','誰かとすれ違って作品が届いたとき')}${trow(s.notifyGacha,'tNotifyGacha','ガチャ','ガチャで作品が届いたとき')}`);
-  if (p === 'privacy') return shell('アカウントのプライバシー', trow(S.me.private,'tPrivate','非公開アカウント','オンにすると、あなたの美術館はすれ違った人だけが見られます。すれ違いで届くサムネはこれまでどおり届きます。'));
+  if (p === 'privacy') return shell('アカウントのプライバシー', trow(S.me.private,'tPrivate','非公開アカウント','オンにすると、あなたの美術館はすれ違った人だけが見られます。すれ違いで届くサムネはこれまでどおり届きます。')
+    + trow(S.settings.gachaShare && !S.me.private,'tGachaShare','自分の作品をガチャに出す','オンにすると、「すれ違いで見せる展示室」の作品が、ほかの人のガチャから出るようになります。出す前にAIで画像をチェックします。非公開アカウントのときは出ません。')
+    + (S.settings.gachaShare && S.gshare?.msg ? `<p class="gsmsg">${esc(S.gshare.msg)}</p>` : ''));
   if (p === 'blocked') return shell('ブロック済み', S.blocked.length ? S.blocked.map(b => `<div class="srow"><img src="${artistAv(b)}" alt="" style="width:36px;height:36px;border-radius:50%"><span class="lbl">${esc(b.name)}<small>@${esc(shownHandle(b))}</small></span><button class="editbtn" data-unblock="${esc(b.handle)}">ブロックを解除</button></div>`).join('') : '<div class="empty">ブロックしている人はいません。作品の「削除する」からブロックできます。</div>');
   if (p === 'data'){ const bytes = (() => { try { return (localStorage.getItem(KEY) || '').length; } catch(e){ return 0; } })();
     return shell('データとストレージ', `<dl class="kv"><dt>すれ違った人</dt><dd>${(S.encounters || []).length}人</dd><dt>受け取った作品</dt><dd>${S.collection.length}点</dd><dt>マイ美術館</dt><dd>${S.myWorks.length}点</dd><dt>保存サイズ</dt><dd>${(bytes/1024).toFixed(1)} KB</dd></dl>
@@ -2506,13 +2520,55 @@ async function liveAvatar(){
 async function liveTick(){
   if (!S.live.on || !LV.pos || LV.busy || document.hidden) return; LV.busy = true;
   try {
-    const ws = liveShared(); let user = null;
-    if (ws.length){ await liveUpload(ws).catch(() => {}); const up = ws.filter(w => S.live.up[liveWid(w)]);
-      if (up.length) user = { name: S.me.name, handle: S.me.handle, bio: S.me.bio || '', link: S.me.link || '', avatarSeed: S.me.avatarSeed, av: await liveAvatar().catch(() => null), works: up.map(w => ({ id: liveWid(w), title: w.title, desc: w.desc || '', tags: w.tags, aspect: w.aspect, k: S.live.pid + '/' + liveWid(w) })) }; }
+    const user = await myPublicUser();
     const r = await fetch(`${LIVE_API}/api/pass`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ pid: S.live.pid, sec: S.live.sec, cell: liveCell(LV.pos.lat, LV.pos.lng), pos: liveRough(LV.pos.lat, LV.pos.lng), user }) });
     if (!r.ok) throw new Error(r.status); const j = await r.json(); LV.warned = false; liveReceive(j.near || []);
   } catch { if (!LV.warned){ LV.warned = true; toast('すれ違いのサーバーにつながりませんでした。通信状態を確かめてください'); } }
   finally { LV.busy = false; }
+}
+// 自分の公開用の情報（すれ違い・ガチャで送る）。画像を預けてから作る
+async function myPublicUser(){
+  const ws = liveShared(); if (!ws.length) return null;
+  await liveUpload(ws).catch(() => {}); const up = ws.filter(w => S.live.up[liveWid(w)]); if (!up.length) return null;
+  return { name: S.me.name, handle: S.me.handle, bio: S.me.bio || '', link: S.me.link || '', avatarSeed: S.me.avatarSeed, av: await liveAvatar().catch(() => null),
+    works: up.map(w => ({ id: liveWid(w), title: w.title, desc: w.desc || '', tags: w.tags, aspect: w.aspect, k: S.live.pid + '/' + liveWid(w) })) };
+}
+/* ================= ほかのユーザーの作品をガチャに出す =================
+   設定で「自分の作品をガチャに出す」をオンにした人の「すれ違いで見せる展示室」の作品を、サーバーのガチャ用の一覧にのせる。
+   のせる前にサーバーでAIが画像をチェックし、不適切なものはのせない。3人から通報された人は出さない */
+const GS = { busy: false, pool: [], poolAt: 0 };
+async function gachaSync(force){
+  if (GS.busy) return; GS.busy = true; S.gshare ||= {};
+  try {
+    const on = S.settings.gachaShare && !S.me.private;
+    if (!on){ if (S.gshare.joined){ const r = await fetch(`${LIVE_API}/api/gacha`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'leave', pid: S.live.pid, sec: S.live.sec }) }); if (r.ok){ S.gshare = {}; save(); } } return; }
+    const user = await myPublicUser();
+    if (!user){ S.gshare.msg = '「すれ違いで見せる展示室」に作品を飾ると、ガチャに出るようになります。'; save(); if (topPage()?.page === 'privacy') renderPage(true); return; }
+    const sig = String(hash(JSON.stringify(user)));
+    if (!force && S.gshare.sig === sig && Date.now() - (S.gshare.at || 0) < 864e5) return;   // 変わっていなければ1日に1回だけ送りなおす
+    const r = await fetch(`${LIVE_API}/api/gacha`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'join', pid: S.live.pid, sec: S.live.sec, user }) });
+    const j = await r.json().catch(() => ({}));
+    const ng = (j.ng || []).map(x => `「${x.title || '無題'}」`).join('');
+    S.gshare = { joined: !!j.ok, sig, at: Date.now(), msg: j.hidden ? '通報が多かったため、ガチャには出せなくなっています。'
+      : j.ok ? `${j.n}点の作品がガチャに出ています。${ng ? `AIのチェックで${ng}は出せませんでした。` : ''}`
+      : ng ? `AIのチェックで${ng}は出せませんでした。別の作品を飾ってみてください。` : 'ガチャに出せる作品がありませんでした。' };
+    save(); if (topPage()?.page === 'privacy') renderPage(true);
+  } catch { S.gshare.msg = 'サーバーにつながりませんでした。あとでもう一度ためします。'; S.gshare.sig = ''; save(); }
+  finally { GS.busy = false; }
+}
+setTimeout(() => gachaSync(), 4000); setInterval(() => { if (!document.hidden) gachaSync(); }, 120e3);
+// ガチャを開いたときに、ほかのユーザーの候補を取ってくる（5分ごと）
+async function gachaPool(){
+  if (Date.now() - GS.poolAt < 300e3) return; GS.poolAt = Date.now();
+  try { const j = await (await fetch(`${LIVE_API}/api/gacha`)).json(); GS.pool = (j.users || []).filter(u => u?.pid && u.pid !== S.live.pid && u.works?.length); } catch { GS.poolAt = 0; }
+}
+// ガチャで、ほかのユーザーの作品を引く（ブロック・通報した人は出さない）。合う作品がなければ null
+function gachaRemote(cat){
+  const ok = GS.pool.filter(u => !isBlocked(u.handle) && !(S.reported || []).some(r => r.rid === u.pid));
+  const cands = ok.flatMap(u => u.works.filter(w => !cat.tags || (w.tags || []).some(t => cat.tags.includes(t))).map(w => ({ u, w })));
+  if (!cands.length) return null; const { u, w } = pick(cands);
+  S.remote[u.pid] = { ...(S.remote[u.pid] || {}), name: u.name, handle: u.handle, bio: u.bio || '', link: u.link || '', avatarSeed: u.avatarSeed, av: u.av || null, works: u.works, at: S.remote[u.pid]?.at || Date.now() };
+  return { id: u.pid + ':' + w.id, img: `${LIVE_API}/api/img?k=${encodeURIComponent(w.k)}`, aspect: w.aspect, title: w.title || '無題', desc: w.desc || '', tags: (w.tags || []).slice(), artist: { name: u.name, handle: u.handle, rid: u.pid } };
 }
 function remoteMuseum(a){ const r = S.remote?.[a.rid]; if (!r) return (S.encounters || []).filter(e => e.work.artist.rid === a.rid).slice(0, 1).map(e => e.work);
   const info = { name: r.name, handle: r.handle, rid: a.rid };
@@ -2722,9 +2778,21 @@ document.addEventListener('click', e => {
       const mine = P.type === 'form';
       modal(`<div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="dlgT"><h2 id="dlgT">作品を削除</h2><p>この作品を削除してもよろしいですか？</p>
         <div class="row"><button data-act="modalCancel">キャンセル</button><button class="del" data-act="doDelete">削除</button></div></div>`); break; }
-    case 'askBlock': { const a = P.w.artist; modal(`<div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="dlgB"><h2 id="dlgB">@${esc(shownHandle(a))} をブロック</h2><p>この人の作品はコレクションから見えなくなり、今後すれ違っても届きません。設定からいつでも解除できます。</p><div class="row"><button data-act="modalCancel">キャンセル</button><button class="del" data-act="doBlock">ブロック</button></div></div>`); break; }
-    case 'doBlock': { const a = P.w.artist; S.blocked.push({ name:a.name, handle:a.handle }); save(); closeFx(); UI.pages = UI.pages.filter(p => p.type !== 'detail' && !(p.kind === 'artist' && p.artist.handle === a.handle)); toast(`@${a.handle} をブロックしました`); render(); break; }
+    case 'askBlock': { const a = P.type === 'detail' ? P.w.artist : P.artist; modal(`<div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="dlgB"><h2 id="dlgB">@${esc(shownHandle(a))} をブロック</h2><p>この人の作品はコレクションから見えなくなり、今後すれ違っても届きません。設定からいつでも解除できます。</p><div class="row"><button data-act="modalCancel">キャンセル</button><button class="del" data-act="doBlock">ブロック</button></div></div>`); break; }
+    case 'doBlock': { const a = P.type === 'detail' ? P.w.artist : P.artist; if (!isBlocked(a.handle)) S.blocked.push({ name:a.name, handle:a.handle }); save(); closeFx(); UI.pages = UI.pages.filter(p => p.type !== 'detail' && !((p.kind === 'artist' || p.type === 'user') && p.artist.handle === a.handle)); toast(`@${a.handle} をブロックしました`); render(); break; }
     case 'modalBg': if (e.target === b) closeFx(); break;
+    case 'askReport': { const a = P.type === 'detail' ? P.w.artist : P.artist, wt = P.type === 'detail' ? `「${esc(P.w.title)}」` : `@${esc(shownHandle(a))}`;
+      modal(`<div class="dialog repdlg" role="dialog" aria-modal="true" aria-labelledby="dlgR"><h2 id="dlgR">${wt}を通報</h2><p>理由を選んでください。運営で確認します。</p>
+        <div class="reps">${[['inappropriate','不適切な内容（性的・暴力的など）'],['copyright','無断転載・なりすまし'],['spam','スパム・宣伝'],['other','その他']].map(([v, l], i) => `<label><input type="radio" name="rr" value="${v}" ${i ? '' : 'checked'}>${l}</label>`).join('')}</div>
+        <label class="repblk"><input type="checkbox" id="rblk" checked>あわせてこの人をブロックする</label>
+        <div class="row"><button data-act="modalCancel">キャンセル</button><button class="del" data-act="doReport">通報する</button></div></div>`); break; }
+    case 'doReport': { const a = P.type === 'detail' ? P.w.artist : P.artist, reason = $('input[name=rr]:checked')?.value || 'other', blk = $('#rblk')?.checked;
+      const wid = P.type === 'detail' ? String(P.w.id).split(':').pop() : '';
+      (S.reported ||= []).push({ handle: a.handle, rid: a.rid || null, reason, wid, at: Date.now() });
+      if (a.rid) fetch(`${LIVE_API}/api/gacha`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'report', pid: S.live.pid, sec: S.live.sec, target: a.rid, reason, wid }) }).catch(() => {});
+      save(); closeFx();
+      if (blk){ if (!isBlocked(a.handle)) S.blocked.push({ name: a.name, handle: a.handle }); save(); UI.pages = UI.pages.filter(p => p.type !== 'detail' && !((p.kind === 'artist' || p.type === 'user') && p.artist.handle === a.handle)); render(); }
+      toast(blk ? '通報してブロックしました' : '通報しました。ご協力ありがとうございます'); break; }
     case 'modalCancel': closeFx(); break;
     case 'avOk': avcDone(); break;
     case 'liveAsk': liveAsk(); break;
@@ -2749,7 +2817,9 @@ document.addEventListener('click', e => {
     case 'tBgm': S.settings.bgm = S.settings.bgm === false; Sound.applyVol(); save(); renderPage(true); break;
     case 'tVibe': S.settings.vibe = S.settings.vibe === false; save(); renderPage(true); if (S.settings.vibe !== false) Haptic.tap(); break;
     case 'tSe': S.settings.se = S.settings.se === false; Sound.applyVol(); save(); renderPage(true); break;
-    case 'tPrivate': S.me.private = !S.me.private; save(); renderPage(true); break;
+    case 'tPrivate': S.me.private = !S.me.private; save(); renderPage(true); gachaSync(true); break;
+    case 'tGachaShare': if (S.me.private){ toast('非公開アカウントのときはガチャに出せません'); break; }
+      S.settings.gachaShare = !S.settings.gachaShare; S.gshare = { ...(S.gshare || {}), msg: S.settings.gachaShare ? '作品をチェックしています…' : '' }; save(); renderPage(true); gachaSync(true); break;
     case 'askReset': modal(`<div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="dlgR"><h2 id="dlgR">データを初期化</h2><p>受け取った作品・マイ美術館・設定をすべて消して、最初の状態に戻します。元に戻せません。</p><div class="row"><button data-act="modalCancel">キャンセル</button><button class="del" data-act="doReset">初期化</button></div></div>`); break;
     case 'doReset': { const keep = S.aiPick; closeFx(); S = seedState(); S.aiPick = keep; S.aiV1 = true; aiDefaults(); } S.demoPlace = 'osakageidai'; ensureAlbums(); save(); UI.pages = []; UI.tab = 'home'; UI.carIndex = 0; render(); toast('データを初期化しました'); break;
     default:
@@ -2817,15 +2887,18 @@ function avcDone(){
   closeFx(); const P = topPage(); if (P?.page !== 'edit') return;
   P.form = { name:$('#pname').value, handle:$('#phandle').value, bio:$('#pbio').value, link:$('#plink').value, avatarSeed: P.form.avatarSeed, avatarImg: cv.toDataURL('image/jpeg', .85) }; renderPage(true);
 }
-document.addEventListener('dragover', e => { const dz = e.target.closest?.('#drop'); if (dz){ e.preventDefault(); dz.classList.add('drag'); } });
-document.addEventListener('dragleave', e => { e.target.closest?.('#drop')?.classList.remove('drag'); });
-document.addEventListener('drop', e => { const dz = e.target.closest?.('#drop'); if (dz){ e.preventDefault(); takeFile(e.dataTransfer.files[0]); } });
-document.addEventListener('submit', e => {
-  e.preventDefault(); const P = topPage();
-  if (e.target.id === 'workForm'){
+// マイ美術館に作品を追加・更新する。新しい画像は、追加する前にAIで不適切な画像かを確かめる
+async function saveWork(P){
     syncForm(); const d = P.draft, er = $('#ferr');
     const msg = !d.img && d.seed == null ? '作品の画像を選んでください。' : !d.title.trim() ? 'タイトルを入力してください。' : !d.tags.length ? 'タグを1つ以上つけてください。' : '';
     if (msg){ er.textContent = msg; er.hidden = false; return; }
+    const prevImg = P.id && S.myWorks.find(w => w.id === P.id)?.img;
+    if (d.img && d.img !== prevImg){
+      const btn = $('#workForm [type=submit]'), label = btn?.textContent; if (btn){ btn.disabled = true; btn.textContent = 'AIでチェック中…'; }
+      const v = await aiCheck(d.img); if (btn){ btn.disabled = false; btn.textContent = label; }
+      if (topPage() !== P) return;
+      if (!v.ok){ er.textContent = `AIのチェックで、この画像は追加できませんでした${v.reason ? `（${v.reason}）` : ''}。別の画像を選んでください。`; er.hidden = false; return; }
+    }
     const data = { title: d.title.trim(), desc: d.desc.trim(), tags: d.tags.slice(), aspect: d.aspect, img: d.img || undefined, seed: d.img ? undefined : d.seed, style: d.style };
     let id = P.id;
     let al = null;
@@ -2836,7 +2909,25 @@ document.addEventListener('submit', e => {
     if (d.thumb) al.thumbId = id; else if (wasThumb) al.thumbId = al.workIds.find(x => x !== id) || null;
     pinThumb(al); syncThumb();
     save(); pop(); toast(d.thumb && !wasThumb ? `「${al.name}」のサムネにして、左上に移しました` : P.id ? '作品を更新しました' : `「${al.name}」に作品を追加しました`);
-  }
+
+}
+// 画像をAIに確かめてもらう（長い辺768pxのJPEGにして送る。サーバーにつながらないときは追加できる）
+async function aiCheck(url){
+  try {
+    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+    const k = Math.min(1, 768 / Math.max(img.naturalWidth, img.naturalHeight)), cv = document.createElement('canvas'); cv.width = Math.round(img.naturalWidth * k); cv.height = Math.round(img.naturalHeight * k);
+    const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(img, 0, 0, cv.width, cv.height);
+    const blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', .82));
+    const r = await fetch(`${LIVE_API}/api/check`, { method: 'POST', headers: { 'content-type': 'image/jpeg', 'x-artoro-pid': S.live.pid, 'x-artoro-sec': S.live.sec }, body: blob, signal: AbortSignal.timeout(15000) });
+    const j = await r.json(); return r.ok ? j : { ok: true, unchecked: true };
+  } catch { return { ok: true, unchecked: true }; }
+}
+document.addEventListener('dragover', e => { const dz = e.target.closest?.('#drop'); if (dz){ e.preventDefault(); dz.classList.add('drag'); } });
+document.addEventListener('dragleave', e => { e.target.closest?.('#drop')?.classList.remove('drag'); });
+document.addEventListener('drop', e => { const dz = e.target.closest?.('#drop'); if (dz){ e.preventDefault(); takeFile(e.dataTransfer.files[0]); } });
+document.addEventListener('submit', e => {
+  e.preventDefault(); const P = topPage();
+  if (e.target.id === 'workForm') saveWork(P);
   if (e.target.id === 'albumForm'){
     const name = $('#albumName').value.trim() || `展示室${S.albums.length + 1}`;
     const al = { id: 'a' + uid(), name, workIds: [] }; S.albums.push(al); save(); closeFx(); render();
@@ -2948,7 +3039,7 @@ document.addEventListener('dragstart', e => { if (e.target.closest?.('img, canva
   window.addEventListener('focus', off); window.addEventListener('pageshow', off); })();
 applyFrameColor();   // ショップで選んだ額縁の色
 // 公開サイトでは、ブラウザやホーム画面のアプリが古い版を覚えていても、新しい版が出ていたら自動で読み込み直す
-const BUILD = '20261212103302';
+const BUILD = '20261212104118';
 (function checkUpdate(){
   if (!/github\.io$/.test(location.hostname)) return;
   const run = () => fetch(location.pathname + '?nocache=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
