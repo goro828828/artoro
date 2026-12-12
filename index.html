@@ -1143,6 +1143,11 @@ const REAL_ARTISTS = [
   { name:'日野', handle:'hino', dir:'hino', icon:'icon.jpg', link:{ url:'https://caelo-wayhome.vercel.app/', label:'caelo-wayhome.vercel.app' }, works:[
     ['01.jpg','らじうほたいそう',['イラスト','キャラクター','オリジナル'],[1100,1100]],
     ['02.jpg','CAELO',['デジタルアート','オリジナル'],[656,1100],'https://caelo-wayhome.vercel.app/'] ] },
+  // どっ くりまじんさん（名前は送ってもらったファイル名のまま）。サムネはビリケンさん、アイコンはさんさん。フォルダに入っていなかった1点はタイトルなし（「無題」）
+  { name:'どっ くりまじん', handle:'dokkuri_majin', dir:'dokkuri', icon:'icon.jpg', works:[
+    ['01.jpg','ビリケンさん',['デジタルアート','写真','オリジナル'],[360,508]], ['02.jpg','さんさん',['イラスト','キャラクター','オリジナル'],[784,1100]],
+    ['03.jpg','さんさん背後',['イラスト','キャラクター','オリジナル'],[784,1100]], ['04.jpg','母音選手権',['デジタルアート','イラスト','オリジナル'],[500,685]],
+    ['05.jpg','',['写真','オリジナル'],[825,1100]] ] },
   // SSRさん。作品1点だけの単独アカウント
   { name:'SSR', handle:'ssr', dir:'ssr', works:[
     ['01.jpg','SSR',['写真'],[777,1100]] ] },
@@ -2795,7 +2800,7 @@ document.addEventListener('dragstart', e => { if (e.target.closest?.('img, canva
   window.addEventListener('focus', off); window.addEventListener('pageshow', off); })();
 applyFrameColor();   // ショップで選んだ額縁の色
 // 公開サイトでは、ブラウザやホーム画面のアプリが古い版を覚えていても、新しい版が出ていたら自動で読み込み直す
-const BUILD = '20261212081514';
+const BUILD = '20261212082007';
 (function checkUpdate(){
   if (!/github\.io$/.test(location.hostname)) return;
   const run = () => fetch(location.pathname + '?nocache=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
