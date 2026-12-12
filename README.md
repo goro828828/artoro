@@ -34,3 +34,10 @@ GitHub Pages で公開しています： https://goro828828.github.io/artoro/
 - 作家のリンク先（X・インスタなど）が届いたら、指示がなくても必ず美術館のアイコンの横に短縮表示（例：`instagram.com/xxx`）で付ける。URLの追跡用パラメータ（`?utm_source=…` など）は外す。
 - アイコンの指定がなければ、リンク先のアカウントのアイコンをそのまま使う。
 - タイトルのない作品（other フォルダなど）に勝手にタイトルを付けない（画面では「無題」）。
+
+## 実機のすれ違い（実際に体験する）
+- ホームの「実際に体験する」から始めます。始めるたびに、美術館に作品を飾ることをすすめる画面が出ます（飾っていなくても受け取れます）。
+- サーバーは `server/`（Netlify Functions + Netlify Blobs、https://artoro-surechigai.netlify.app ）。
+  - 位置は約150m四方のマス目の番号だけを送り、10分で使わなくなります（細かい座標は送りません）。
+  - 送るのは「すれ違いで見せる展示室」の、自分で飾った作品（最大12点・長い辺1100px）。非公開アカウントの作品は送りません。
+- デプロイ：`cd server && npm install && NODE_USE_ENV_PROXY=1 node deploy.mjs <zip-it-and-ship-it の dist/main.js>`
