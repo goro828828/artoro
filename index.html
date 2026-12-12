@@ -285,6 +285,7 @@ body.shield img,body.shield canvas{filter:blur(40px)}
 .dialog.warn h2{font-size:17px;text-align:center;color:#E60012}
 .dialog.warn p{margin:0 0 8px;font-size:13px;line-height:1.65;color:#333}
 .dialog.warn p b{color:#E60012}
+.dialog.warn .wok:focus{outline:none;box-shadow:none}
 .dialog.warn .wok{margin-top:4px;height:44px;border-radius:22px;background:#E60012;color:#fff;font-weight:700;font-size:14px}
 
 /* ---------- gacha ---------- */
@@ -2497,7 +2498,7 @@ function showWarning(then){
     <p><b>作品を無断でダウンロード・保存・転載すること、AIなどに学習させることは固く禁止します。</b></p>
     <p>違反が確認された場合は、こちらから端末を特定し、直接注意・勧告を行うことがあります。</p></div>
     <button class="wok" type="button">同意してはじめる</button></div></div>`;
-  const ok = $('#fx .wok'); ok.focus();
+  const ok = $('#fx .wok');   // 自動でフォーカスしない（ボタンに青い縁が出てしまうため）
   ok.addEventListener('click', e => { e.stopPropagation(); then?.(); closeFx(); }, { once:true });
 }
 // 作品を守る：長押しメニュー・右クリック・ドラッグでの画像の保存を止める
@@ -2510,7 +2511,7 @@ document.addEventListener('dragstart', e => { if (e.target.closest?.('img, canva
   window.addEventListener('focus', off); window.addEventListener('pageshow', off); })();
 applyFrameColor();   // ショップで選んだ額縁の色
 // 公開サイトでは、ブラウザやホーム画面のアプリが古い版を覚えていても、新しい版が出ていたら自動で読み込み直す
-const BUILD = '20261212055139';
+const BUILD = '20261212055257';
 (function checkUpdate(){
   if (!/github\.io$/.test(location.hostname)) return;
   const run = () => fetch(location.pathname + '?nocache=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
