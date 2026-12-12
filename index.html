@@ -273,6 +273,12 @@ body.wo .home .hsub .mode{z-index:96}
 .dialog .row button{height:36px;border-radius:18px;background:var(--bg2);font-weight:700;font-size:13px}
 .dialog .row .del{color:var(--coral)}
 .dialog .row .ok{color:var(--blue)}
+.dialog.warn{width:min(330px,100%);padding:22px 20px 18px;gap:8px;text-align:left}
+.dialog.warn .wicon{font-size:34px;line-height:1;text-align:center}
+.dialog.warn h2{font-size:17px;text-align:center;color:#E60012}
+.dialog.warn p{margin:0 0 8px;font-size:13px;line-height:1.65;color:#333}
+.dialog.warn p b{color:#E60012}
+.dialog.warn .wok{margin-top:4px;height:44px;border-radius:22px;background:#E60012;color:#fff;font-weight:700;font-size:14px}
 
 /* ---------- gacha ---------- */
 .coins{position:absolute;right:0;top:86px;z-index:5;background:var(--blue);color:#fff;border-radius:18px 0 0 18px;height:34px;padding:0 14px 0 6px;display:flex;align-items:center;gap:6px;font-family:var(--f-latin);font-weight:600;font-size:17px;font-variant-numeric:tabular-nums}
@@ -2466,11 +2472,21 @@ function showSplash(){
     tm = setTimeout(loop, 2000); };
   el.addEventListener('pointerdown', () => { if (el.classList.contains('p5') && !started) idle(); });
   el.querySelector('.sp-mid').addEventListener('click', () => { if (el.classList.contains('p5') && !started) logoPlay(); });
-  el.querySelector('.sp-start').addEventListener('click', e => { e.stopPropagation(); if (started) return; started = true; el.classList.add('out'); Sound.unlock(); Sound.bgm(bgmName()); setTimeout(() => el.remove(), 600); });
+  el.querySelector('.sp-start').addEventListener('click', e => { e.stopPropagation(); if (started) return; started = true; el.classList.add('out'); Sound.unlock(); Sound.bgm(bgmName()); setTimeout(() => { el.remove(); showWarning(); }, 600); });
+}
+// 起動するたびに出す注意。背景をタップしても閉じない（ボタンで閉じる）
+function showWarning(){
+  $('#fx').innerHTML = `<div class="modal warnbg"><div class="dialog warn" role="alertdialog" aria-modal="true" aria-labelledby="warnT" aria-describedby="warnD">
+    <div class="wicon" aria-hidden="true">⚠️</div><h2 id="warnT">ご注意ください</h2>
+    <div id="warnD"><p>このアプリに掲載されている作品は、すべて作家さん本人のものです。</p>
+    <p><b>作品を無断でダウンロード・保存・転載すること、AIなどに学習させることは固く禁止します。</b></p>
+    <p>違反が確認された場合は、こちらから端末を特定し、直接注意・勧告を行うことがあります。</p></div>
+    <button class="wok" data-act="modalCancel">同意してはじめる</button></div></div>`;
+  $('#fx .wok').focus();
 }
 applyFrameColor();   // ショップで選んだ額縁の色
 // 公開サイトでは、ブラウザやホーム画面のアプリが古い版を覚えていても、新しい版が出ていたら自動で読み込み直す
-const BUILD = '20261211171306';
+const BUILD = '20261212051925';
 (function checkUpdate(){
   if (!/github\.io$/.test(location.hostname)) return;
   const run = () => fetch(location.pathname + '?nocache=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
