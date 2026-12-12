@@ -1183,7 +1183,7 @@ const REAL_ARTISTS = [
   { name:'ミラジユウ', handle:'mirajiyu', dir:'mirajiyu', icon:'icon.jpg', works:[
     ['01.jpg','背後の影',['油彩画','オリジナル'],[1100,1079]] ] },
   // SSRさん。作品1点だけの単独アカウント
-  { name:'SSR', handle:'ssr', dir:'ssr', works:[
+  { name:'SSR', handle:'ssr', dir:'ssr', gachaOnly: true, works:[   // SSRさんはガチャからだけ出る（すれ違いには出ない）
     ['01.jpg','SSR',['写真'],[777,1100]] ] },
   // RAVIさんは、送ってもらったフォルダごとに別のアカウントにする（表示されるユーザーネームはどれも同じ）
   { handle:'RAVI__1010', name:'RAVI', dir:'ravi', icon:'icon.jpg', link:{ url:'https://x.com/RAVI__1010', label:'x.com/RAVI__1010' }, works:[   // Roost
@@ -1209,6 +1209,7 @@ const REAL_ARTISTS = [
     ['16.jpg','黒の剣士',['デジタルアート','イラスト'],[776,1100]] ] },
 ];
 const REAL_BY = Object.fromEntries(REAL_ARTISTS.map(a => [a.handle, a]));
+const gachaOnly = a => !!REAL_BY[a?.handle]?.gachaOnly;   // ガチャからだけ出る作家（すれ違い・デモには出さない）
 const isReal = a => !!(a && !a.rid && REAL_BY[a.handle]);
 const shownHandle = a => REAL_BY[a.handle]?.shown || a.handle;   // 画面に出すユーザーネーム（同じ人の2つ目のアカウントは同じ表示）
 const artistInfo = a => { const r = a && REAL_BY[a.handle]; return r ? { name: r.name, handle: r.handle, ...(r.link ? { link: r.link } : {}) } : a; };
@@ -1279,7 +1280,7 @@ function seedState(){
   const now = Date.now(), collection = [], encounters = [];
   const plan = [[9,.15],[9,.6],[9,1.4,true],[0,3],[9,5],[null,7],[9,30,true],[null,32],[6,52,true],[9,80,true],[null,100],[2,150,true],[0,220,true]];
   plan.forEach(([pi, hrs, picked], i) => {
-    const artist = ARTISTS[i % ARTISTS.length], m = museumOf(artist), at = now - hrs*3600e3;
+    const SEEDA = ARTISTS.filter(a => !gachaOnly(a)), artist = SEEDA[i % SEEDA.length], m = museumOf(artist), at = now - hrs*3600e3;
     if (pi === null){ collection.push({ id: uid(), source:'gacha', place:null, at, work: m[0] }); return; }
     const e = { id: uid(), source:'pass', place: PLACES[0], at, work: m[0], pickedId: null }; encounters.push(e);
     if (picked && !isReal(artist)){ const w = m[1 + (i % (m.length - 1))]; e.pickedId = w.id; collection.push({ id: uid(), source:'pass', place: e.place, at, work: w, encId: e.id }); }
@@ -1329,6 +1330,7 @@ function aiDefaults(){
     S.myWorks = (S.myWorks || []).filter(w => w.img || ![4411, 9123, 3141].includes(w.seed)); S.aiV1 = true; }
   if (!S.myWorks.length) S.myWorks = S.aiPick.map((w, i) => ({ id: uid(), ai: true, at: Date.now() - (i + 1) * 86400e3 * 7, ...w, tags: w.tags.slice(), aspect: w.aspect.slice() }));
 }
+S.encounters = (S.encounters || []).filter(e => e.live || !gachaOnly(e.work.artist));   // ガチャだけの作家とのすれ違いは消す（もらった作品は残す）
 aiDefaults(); pruneDemo(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){}
 // 実在の作家が加わったら、前から使っている人のデータにも、その人との「すれ違い」を1件足す
 (function addRealEncounters(){ let added = false; S.realSeen ||= [];
@@ -1343,6 +1345,7 @@ aiDefaults(); pruneDemo(); try { localStorage.setItem(KEY, JSON.stringify(S)); }
   (S.collection || []).forEach(c => { const n = moved(c.work); if (!n) return; const e = (S.encounters || []).find(x => x.id === c.encId);
     if (e && e.pickedId === c.work.id){ e.pickedId = n.id; e.work = realMuseum(REAL_BY[n.artist.handle])[0]; } c.work = n; added = true; });
   REAL_ARTISTS.forEach((r, i) => { if (S.realSeen.includes(r.handle)) return; S.realSeen.push(r.handle); added = true;
+    if (r.gachaOnly) return;
     if ((S.encounters || []).some(e => e.work.artist.handle === r.handle)) return;
     (S.encounters ||= []).push({ id: uid(), source:'pass', place: PLACES[0], at: Date.now() - (i + 1) * 60e3, work: realMuseum(r)[0], pickedId: null }); });
   // 作品が別のアカウントに移ったとき：同じタイトルの作品を探して付け替える（タイトルが重複するもの・無題は対象外）
@@ -1401,7 +1404,7 @@ const meAv = () => art(S.me.avatarSeed, 0, [1,1], 140);
 const artistAv = a => { const r = REAL_BY[a.handle]; return r && r.icon ? `img/works/${r.dir}/${r.icon}?v=2` : art(hash(a.handle), 0, [1,1], 120); };
 // ホームのすれ違い：デモ中はデモのすれ違いだけ、実際に体験中は実際のすれ違いだけ（AIの作品は出さない）
 // 実際のすれ違いをしている間は、ホームには実際にすれ違った人だけを出す（デモの人は出さない。もらった作品はそのまま残る）
-function homeItems(){ const t = todayKey(); const passes = encs().filter(e => !!S.live?.on === !!e.live && !isAIWork(e.work)); const today = passes.filter(c => todayKey(new Date(c.at)) === t); return { list: today.length ? today : passes.slice(0, 8), today: !!today.length }; }
+function homeItems(){ const t = todayKey(); const passes = encs().filter(e => !!S.live?.on === !!e.live && !isAIWork(e.work) && !gachaOnly(e.work.artist)); const today = passes.filter(c => todayKey(new Date(c.at)) === t); return { list: today.length ? today : passes.slice(0, 8), today: !!today.length }; }
 
 /* ================= shared pieces ================= */
 function navHTML(){
@@ -2362,7 +2365,7 @@ function simulatePass(){
   // デモは人数を数えない（1日の上限にも入れない）。押すたびに、登録しているデモユーザーからランダムに8〜12人を選び直して表示する
   const s = S.settings, place = curPlace();
   const ok = a => !isBlocked(a.handle) && (!s.receiveTags.length || museumOf(a)[0].tags.some(t => s.receiveTags.includes(t)));
-  const byPerson = {}; REAL_LIST.filter(ok).forEach(a => (byPerson[shownHandle(a)] ||= []).push(a));   // 同じ人の別アカウントは1人として数える
+  const byPerson = {}; REAL_LIST.filter(a => ok(a) && !gachaOnly(a)).forEach(a => (byPerson[shownHandle(a)] ||= []).push(a));   // 同じ人の別アカウントは1人として数える
   const people = Object.values(byPerson).map(as => pick(as));
   for (let i = people.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [people[i], people[j]] = [people[j], people[i]]; }
   const n = Math.min(people.length, 8 + Math.floor(Math.random() * 5));
@@ -2835,7 +2838,7 @@ document.addEventListener('dragstart', e => { if (e.target.closest?.('img, canva
   window.addEventListener('focus', off); window.addEventListener('pageshow', off); })();
 applyFrameColor();   // ショップで選んだ額縁の色
 // 公開サイトでは、ブラウザやホーム画面のアプリが古い版を覚えていても、新しい版が出ていたら自動で読み込み直す
-const BUILD = '20261212100050';
+const BUILD = '20261212100302';
 (function checkUpdate(){
   if (!/github\.io$/.test(location.hostname)) return;
   const run = () => fetch(location.pathname + '?nocache=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
