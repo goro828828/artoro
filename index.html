@@ -1400,7 +1400,7 @@ const placeLabel = p => S.settings.location === 'off' ? 'すれ違い' : p.name;
 const thumbWork = () => S.myWorks.find(w => w.id === S.thumbId);
 const albumWorks = al => al.workIds.map(id => S.myWorks.find(w => w.id === id)).filter(Boolean);
 const thumbAlbum = () => passAlbum();
-const meAv = () => art(S.me.avatarSeed, 0, [1,1], 140);
+const meAv = () => S.me.avatarImg || art(S.me.avatarSeed, 0, [1,1], 140);   // 自分で選んだ画像があればそれ、なければ自動で描いたアイコン
 const artistAv = a => { const r = REAL_BY[a.handle]; return r && r.icon ? `img/works/${r.dir}/${r.icon}?v=2` : art(hash(a.handle), 0, [1,1], 120); };
 // ホームのすれ違い：デモ中はデモのすれ違いだけ、実際に体験中は実際のすれ違いだけ（AIの作品は出さない）
 // 実際のすれ違いをしている間は、ホームには実際にすれ違った人だけを出す（デモの人は出さない。もらった作品はそのまま残る）
@@ -2172,7 +2172,7 @@ function pageSettings(P){
     return shellBase('お知らせ', n.length ? n.map(x => { const c = S.collection.find(y => y.id === x.cid), e = x.eid && S.encounters.find(y => y.id === x.eid); const w = c?.work || e?.work;
       return `<div class="nswipe" data-nid="${x.id}"><button class="ndel" data-act="delNotif" data-nid="${x.id}">削除</button><button class="nrow" ${c ? `data-act="openC" data-cid="${c.id}"` : e ? `data-act="openEnc" data-eid="${e.id}"` : ''}>${w ? `<img src="${src(w)}" alt="">` : ''}<div>${esc(x.text)}<span>${ago(x.at)}</span></div></button></div>`; }).join('') + '<p class="help">お知らせを左にスライドすると削除できます。</p>' : '<div class="empty">新しいお知らせはありません。</div>', n.length ? '<button class="clearall" data-act="askClearNotifs">すべて削除</button>' : '<span></span>'); }
   if (p === 'edit'){ const m = P.form;
-    return shell('プロフィールを編集', `<div style="display:grid;justify-items:center;gap:8px;padding:8px 0 16px"><img src="${art(m.avatarSeed, 0, [1,1], 140)}" alt="" style="width:84px;height:84px;border-radius:50%"><button class="linkbtn" data-act="shuffleAv">アイコンを変える</button></div>
+    return shell('プロフィールを編集', `<div style="display:grid;justify-items:center;gap:8px;padding:8px 0 16px"><img src="${m.avatarImg || art(m.avatarSeed, 0, [1,1], 140)}" alt="" style="width:84px;height:84px;border-radius:50%;object-fit:cover"><div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center"><label class="linkbtn" for="avfile" style="cursor:pointer">${I.image}写真から選ぶ</label><button class="linkbtn" data-act="shuffleAv">アイコンを変える</button></div><input type="file" id="avfile" accept="image/*" hidden></div>
       <form id="profForm" style="display:grid;gap:14px" novalidate>
         <div><label class="flabel" for="pname">名前</label><input class="inp" id="pname" maxlength="20" value="${esc(m.name)}"></div>
         <div><label class="flabel" for="phandle">ユーザーネーム（半角英数字・ピリオド・アンダーバー）</label><input class="inp" id="phandle" maxlength="24" value="${esc(m.handle)}" autocapitalize="off"></div>
@@ -2677,8 +2677,8 @@ document.addEventListener('click', e => {
       if (P.type === 'form'){ S.myWorks = S.myWorks.filter(w => w.id !== P.id); S.albums.forEach(a => { a.workIds = a.workIds.filter(x => x !== P.id); if (a.thumbId === P.id) a.thumbId = a.workIds[0] || null; pinThumb(a); }); syncThumb(); toast('作品を削除しました'); }
       else { S.collection = S.collection.filter(c => c.id !== P.c.id); toast('コレクションから削除しました'); }
       save(); pop(); break; }
-    case 'editProfile': push({ type:'settings', page:'edit', form:{ name:S.me.name, handle:S.me.handle, bio:S.me.bio, avatarSeed:S.me.avatarSeed } }); break;
-    case 'shuffleAv': P.form = { name:$('#pname').value, handle:$('#phandle').value, bio:$('#pbio').value, avatarSeed: Math.floor(Math.random()*1e6) }; renderPage(true); break;
+    case 'editProfile': push({ type:'settings', page:'edit', form:{ name:S.me.name, handle:S.me.handle, bio:S.me.bio, avatarSeed:S.me.avatarSeed, avatarImg:S.me.avatarImg || null } }); break;
+    case 'shuffleAv': P.form = { name:$('#pname').value, handle:$('#phandle').value, bio:$('#pbio').value, avatarSeed: Math.floor(Math.random()*1e6), avatarImg: null }; renderPage(true); break;
     case 'tPass': S.settings.passMode = !S.settings.passMode; if (!S.settings.passMode && S.live.on) liveStop(true); save(); renderPage(true); break;
     case 'tNotifyPass': S.settings.notifyPass = !S.settings.notifyPass; save(); renderPage(true); break;
     case 'tNotifyGacha': S.settings.notifyGacha = !S.settings.notifyGacha; save(); renderPage(true); break;
@@ -2710,7 +2710,19 @@ document.addEventListener('keydown', e => {
   if ((e.key === 'Enter' || e.key === ' ') && e.target.id === 'stage' && UI.gPhase === 'tap'){ e.preventDefault(); crack(); }
   if (e.key === 'Escape'){ if ($('#fx').innerHTML){ closeFx(); endGacha(); if (UI.tab === 'gacha') render(); } else if (UI.pages.length) pop(); }
 });
-document.addEventListener('change', e => { if (e.target.id === 'file') takeFile(e.target.files[0]); });
+document.addEventListener('change', e => { if (e.target.id === 'file') takeFile(e.target.files[0]); if (e.target.id === 'avfile') takeAvatar(e.target.files[0]); });
+// プロフィールのアイコンに使う画像：真ん中を正方形に切り抜いて、256pxのJPEGにして端末に保存する
+async function takeAvatar(f){
+  if (!f) return; if (!/^image\//.test(f.type)){ toast('画像のファイルを選んでください'); return; }
+  try {
+    const url = await new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = rej; fr.readAsDataURL(f); });
+    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+    const n = Math.min(img.naturalWidth, img.naturalHeight), cv = document.createElement('canvas'); cv.width = cv.height = 256;
+    cv.getContext('2d').drawImage(img, (img.naturalWidth - n) / 2, (img.naturalHeight - n) / 2, n, n, 0, 0, 256, 256);
+    const P = topPage(); if (P?.page !== 'edit') return;
+    P.form = { name:$('#pname').value, handle:$('#phandle').value, bio:$('#pbio').value, avatarSeed: P.form.avatarSeed, avatarImg: cv.toDataURL('image/jpeg', .85) }; renderPage(true);
+  } catch { toast('画像を読み込めませんでした。別の画像で試してください'); }
+}
 document.addEventListener('dragover', e => { const dz = e.target.closest?.('#drop'); if (dz){ e.preventDefault(); dz.classList.add('drag'); } });
 document.addEventListener('dragleave', e => { e.target.closest?.('#drop')?.classList.remove('drag'); });
 document.addEventListener('drop', e => { const dz = e.target.closest?.('#drop'); if (dz){ e.preventDefault(); takeFile(e.dataTransfer.files[0]); } });
@@ -2740,7 +2752,7 @@ document.addEventListener('submit', e => {
     const name = $('#pname').value.trim(), handle = $('#phandle').value.trim(), bio = $('#pbio').value, er = $('#perr');
     const msg = !name ? '名前を入力してください。' : !/^[A-Za-z0-9._]{3,24}$/.test(handle) ? 'ユーザーネームは半角英数字・ピリオド・アンダーバーで3〜24文字にしてください。' : '';
     if (msg){ er.textContent = msg; er.hidden = false; return; }
-    Object.assign(S.me, { name, handle, bio, avatarSeed: P.form.avatarSeed }); save(); pop(); toast('プロフィールを保存しました');
+    Object.assign(S.me, { name, handle, bio, avatarSeed: P.form.avatarSeed, avatarImg: P.form.avatarImg || null }); save(); pop(); toast('プロフィールを保存しました');
   }
 });
 let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (UI.tab === 'home' && !UI.pages.length) render(); }, 200); });
@@ -2840,7 +2852,7 @@ document.addEventListener('dragstart', e => { if (e.target.closest?.('img, canva
   window.addEventListener('focus', off); window.addEventListener('pageshow', off); })();
 applyFrameColor();   // ショップで選んだ額縁の色
 // 公開サイトでは、ブラウザやホーム画面のアプリが古い版を覚えていても、新しい版が出ていたら自動で読み込み直す
-const BUILD = '20261212100809';
+const BUILD = '20261212101228';
 (function checkUpdate(){
   if (!/github\.io$/.test(location.hostname)) return;
   const run = () => fetch(location.pathname + '?nocache=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
