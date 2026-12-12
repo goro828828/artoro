@@ -395,6 +395,11 @@ body.shield img,body.shield canvas{filter:blur(40px)}
 .linkbtn.live.on{color:#2E8B3E;background:#E8F6E5}
 .linkbtn .ldot{width:8px;height:8px;border-radius:50%;background:#3DBB4F;box-shadow:0 0 0 0 rgba(61,187,79,.6);animation:ldot 1.6s infinite}
 @keyframes ldot{70%{box-shadow:0 0 0 8px rgba(61,187,79,0)}100%{box-shadow:0 0 0 0 rgba(61,187,79,0)}}
+.dialog.avdlg{width:min(300px,100%)}
+.avc{position:relative;width:240px;height:240px;margin:4px auto 2px;border-radius:50%;overflow:hidden;background:var(--bg2);touch-action:none;cursor:grab;box-shadow:0 0 0 3px var(--bg),0 0 0 4px var(--line)}
+.avc img{position:absolute;left:0;top:0;max-width:none;user-select:none;-webkit-user-select:none;pointer-events:none}
+.avzoom{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--muted);margin:4px 6px 10px}
+.avzoom input{flex:1;accent-color:var(--coral)}
 .dialog.livedlg{width:min(330px,100%);text-align:left;gap:8px}
 .dialog.livedlg h2{text-align:center;font-size:16px}
 .dialog.livedlg p{margin:0}
@@ -1401,7 +1406,9 @@ const thumbWork = () => S.myWorks.find(w => w.id === S.thumbId);
 const albumWorks = al => al.workIds.map(id => S.myWorks.find(w => w.id === id)).filter(Boolean);
 const thumbAlbum = () => passAlbum();
 const meAv = () => S.me.avatarImg || art(S.me.avatarSeed, 0, [1,1], 140);   // 自分で選んだ画像があればそれ、なければ自動で描いたアイコン
-const artistAv = a => { const r = REAL_BY[a.handle]; return r && r.icon ? `img/works/${r.dir}/${r.icon}?v=2` : art(hash(a.handle), 0, [1,1], 120); };
+const artistAv = a => { const r = REAL_BY[a.handle]; if (r && r.icon) return `img/works/${r.dir}/${r.icon}?v=2`;
+  const u = a.rid && S.remote?.[a.rid]; if (u?.av) return `${LIVE_API}/api/img?k=${encodeURIComponent(u.av)}`;   // すれ違った人が自分で選んだアイコン
+  return art(u && u.avatarSeed != null ? u.avatarSeed : hash(a.handle), 0, [1,1], 120); };
 // ホームのすれ違い：デモ中はデモのすれ違いだけ、実際に体験中は実際のすれ違いだけ（AIの作品は出さない）
 // 実際のすれ違いをしている間は、ホームには実際にすれ違った人だけを出す（デモの人は出さない。もらった作品はそのまま残る）
 function homeItems(){ const t = todayKey(); const passes = encs().filter(e => !!S.live?.on === !!e.live && !isAIWork(e.work) && !gachaOnly(e.work.artist)); const today = passes.filter(c => todayKey(new Date(c.at)) === t); return { list: today.length ? today : passes.slice(0, 8), today: !!today.length }; }
@@ -2444,12 +2451,20 @@ async function liveUpload(ws){
     const r = await fetch(`${LIVE_API}/api/img?k=${encodeURIComponent(S.live.pid + '/' + id)}`, { method: 'PUT', headers: { 'content-type': 'image/jpeg', 'x-artoro-sec': S.live.sec }, body: blob });
     if (r.ok){ S.live.up[id] = h; save(); } }
 }
+// 自分で選んだアイコンを預ける（変えたときだけ）。預けた画像の番号を返す
+async function liveAvatar(){
+  const img = S.me.avatarImg; if (!img) return null; const h = String(hash(img)).replace(/[^A-Za-z0-9]/g, '').slice(0, 30), k = `${S.live.pid}/av${h}`;
+  if (S.live.up.__av === k) return k;
+  const blob = await (await fetch(img)).blob();
+  const r = await fetch(`${LIVE_API}/api/img?k=${encodeURIComponent(k)}`, { method: 'PUT', headers: { 'content-type': 'image/jpeg', 'x-artoro-sec': S.live.sec }, body: blob });
+  if (!r.ok) return null; S.live.up.__av = k; save(); return k;
+}
 async function liveTick(){
   if (!S.live.on || !LV.pos || LV.busy || document.hidden) return; LV.busy = true;
   try {
     const ws = liveShared(); let user = null;
     if (ws.length){ await liveUpload(ws).catch(() => {}); const up = ws.filter(w => S.live.up[liveWid(w)]);
-      if (up.length) user = { name: S.me.name, handle: S.me.handle, avatarSeed: S.me.avatarSeed, works: up.map(w => ({ id: liveWid(w), title: w.title, desc: w.desc || '', tags: w.tags, aspect: w.aspect, k: S.live.pid + '/' + liveWid(w) })) }; }
+      if (up.length) user = { name: S.me.name, handle: S.me.handle, avatarSeed: S.me.avatarSeed, av: await liveAvatar().catch(() => null), works: up.map(w => ({ id: liveWid(w), title: w.title, desc: w.desc || '', tags: w.tags, aspect: w.aspect, k: S.live.pid + '/' + liveWid(w) })) }; }
     const r = await fetch(`${LIVE_API}/api/pass`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ pid: S.live.pid, sec: S.live.sec, cell: liveCell(LV.pos.lat, LV.pos.lng), pos: liveRough(LV.pos.lat, LV.pos.lng), user }) });
     if (!r.ok) throw new Error(r.status); const j = await r.json(); LV.warned = false; liveReceive(j.near || []);
   } catch { if (!LV.warned){ LV.warned = true; toast('すれ違いのサーバーにつながりませんでした。通信状態を確かめてください'); } }
@@ -2461,9 +2476,10 @@ function remoteMuseum(a){ const r = S.remote?.[a.rid]; if (!r) return (S.encount
 function liveReceive(near){
   const s = S.settings, t = todayKey(); rollDay(); const got = [];
   for (const u of near){
+    if (u?.pid && S.remote[u.pid]) Object.assign(S.remote[u.pid], { avatarSeed: u.avatarSeed, av: u.av || null });   // アイコンを変えた人は新しいアイコンに
     if (!u?.pid || !u.works?.length || isBlocked(u.handle) || S.live.met[u.pid] === t) continue;
     if (S.passLog.count >= s.dailyLimit){ toast(`今日は上限の${s.dailyLimit}人に達しました。上限は設定で変えられます。`); break; }
-    S.remote[u.pid] = { name: u.name, handle: u.handle, avatarSeed: u.avatarSeed, works: u.works, at: Date.now() };
+    S.remote[u.pid] = { name: u.name, handle: u.handle, avatarSeed: u.avatarSeed, av: u.av || null, works: u.works, at: Date.now() };
     const artist = { name: u.name, handle: u.handle, rid: u.pid }, ws = museumOf(artist);
     if (s.receiveTags.length && !ws[0].tags.some(x => s.receiveTags.includes(x))) continue;
     const e = { id: uid(), source: 'pass', live: true, place: { key: 'live', name: LV.name || '現在地の近く', lat: +LV.pos.lat.toFixed(4), lng: +LV.pos.lng.toFixed(4) }, at: Date.now(), work: ws[0], pickedId: null };
@@ -2663,6 +2679,7 @@ document.addEventListener('click', e => {
     case 'doBlock': { const a = P.w.artist; S.blocked.push({ name:a.name, handle:a.handle }); save(); closeFx(); UI.pages = UI.pages.filter(p => p.type !== 'detail' && !(p.kind === 'artist' && p.artist.handle === a.handle)); toast(`@${a.handle} をブロックしました`); render(); break; }
     case 'modalBg': if (e.target === b) closeFx(); break;
     case 'modalCancel': closeFx(); break;
+    case 'avOk': avcDone(); break;
     case 'liveAsk': liveAsk(); break;
     case 'liveGo': closeFx(); liveBegin(); break;
     case 'liveStop': liveStop(); break;
@@ -2712,16 +2729,46 @@ document.addEventListener('keydown', e => {
 });
 document.addEventListener('change', e => { if (e.target.id === 'file') takeFile(e.target.files[0]); if (e.target.id === 'avfile') takeAvatar(e.target.files[0]); });
 // プロフィールのアイコンに使う画像：真ん中を正方形に切り抜いて、256pxのJPEGにして端末に保存する
+// アイコンにする写真：読みこんだら、位置と大きさを調整してから決める
+const AVC = { img: null, z: 1, x: 0, y: 0, V: 240 };
 async function takeAvatar(f){
+  const inp = $('#avfile'); if (inp) inp.value = '';
   if (!f) return; if (!/^image\//.test(f.type)){ toast('画像のファイルを選んでください'); return; }
   try {
     const url = await new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = rej; fr.readAsDataURL(f); });
     const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
-    const n = Math.min(img.naturalWidth, img.naturalHeight), cv = document.createElement('canvas'); cv.width = cv.height = 256;
-    cv.getContext('2d').drawImage(img, (img.naturalWidth - n) / 2, (img.naturalHeight - n) / 2, n, n, 0, 0, 256, 256);
-    const P = topPage(); if (P?.page !== 'edit') return;
-    P.form = { name:$('#pname').value, handle:$('#phandle').value, bio:$('#pbio').value, avatarSeed: P.form.avatarSeed, avatarImg: cv.toDataURL('image/jpeg', .85) }; renderPage(true);
+    Object.assign(AVC, { img, z: 1, x: 0, y: 0 });
+    modal(`<div class="dialog avdlg" role="dialog" aria-modal="true" aria-labelledby="dlgAv"><h2 id="dlgAv">アイコンを調整</h2><p>ドラッグで位置、バーで大きさを調整</p>
+      <div class="avc" id="avc"><img src="${url}" alt="" draggable="false"></div>
+      <label class="avzoom"><span>小</span><input type="range" id="avz" min="1" max="4" step="0.01" value="1" aria-label="大きさ"><span>大</span></label>
+      <div class="row"><button type="button" data-act="modalCancel">キャンセル</button><button type="button" class="ok" data-act="avOk">決定</button></div></div>`);
+    avcDraw(); avcBind();
   } catch { toast('画像を読み込めませんでした。別の画像で試してください'); }
+}
+function avcBase(){ const { img, V } = AVC; return V / Math.min(img.naturalWidth, img.naturalHeight); }
+function avcClamp(){ const { img, V, z } = AVC, k = avcBase() * z, mx = Math.max(0, (img.naturalWidth * k - V) / 2), my = Math.max(0, (img.naturalHeight * k - V) / 2);
+  AVC.x = Math.max(-mx, Math.min(mx, AVC.x)); AVC.y = Math.max(-my, Math.min(my, AVC.y)); }
+function avcDraw(){ const el = $('#avc img'); if (!el) return; avcClamp(); const { img, V, z, x, y } = AVC, k = avcBase() * z;
+  el.style.width = img.naturalWidth * k + 'px'; el.style.height = img.naturalHeight * k + 'px';
+  el.style.transform = `translate(${(V - img.naturalWidth * k) / 2 + x}px, ${(V - img.naturalHeight * k) / 2 + y}px)`; }
+function avcBind(){
+  const box = $('#avc'), pts = new Map(); let last = null, pinch = null;
+  box.addEventListener('pointerdown', e => { box.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); last = [e.clientX, e.clientY]; pinch = null; });
+  box.addEventListener('pointermove', e => { if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, [e.clientX, e.clientY]);
+    if (pts.size >= 2){ const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) AVC.z = Math.max(1, Math.min(4, AVC.z * d / pinch)); pinch = d; $('#avz').value = AVC.z; }
+    else if (last){ AVC.x += e.clientX - last[0]; AVC.y += e.clientY - last[1]; last = [e.clientX, e.clientY]; }
+    avcDraw(); });
+  const up = e => { pts.delete(e.pointerId); pinch = null; const r = [...pts.values()][0]; last = r ? [...r] : null; };
+  box.addEventListener('pointerup', up); box.addEventListener('pointercancel', up);
+  box.addEventListener('wheel', e => { e.preventDefault(); AVC.z = Math.max(1, Math.min(4, AVC.z * (e.deltaY < 0 ? 1.08 : 1 / 1.08))); $('#avz').value = AVC.z; avcDraw(); }, { passive: false });
+  $('#avz').addEventListener('input', e => { AVC.z = +e.target.value; avcDraw(); });
+}
+function avcDone(){
+  const { img, V, z, x, y } = AVC, N = 256, k = avcBase() * z * N / V, cv = document.createElement('canvas'); cv.width = cv.height = N;
+  const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, N, N);
+  g.drawImage(img, (N - img.naturalWidth * k) / 2 + x * N / V, (N - img.naturalHeight * k) / 2 + y * N / V, img.naturalWidth * k, img.naturalHeight * k);
+  closeFx(); const P = topPage(); if (P?.page !== 'edit') return;
+  P.form = { name:$('#pname').value, handle:$('#phandle').value, bio:$('#pbio').value, avatarSeed: P.form.avatarSeed, avatarImg: cv.toDataURL('image/jpeg', .85) }; renderPage(true);
 }
 document.addEventListener('dragover', e => { const dz = e.target.closest?.('#drop'); if (dz){ e.preventDefault(); dz.classList.add('drag'); } });
 document.addEventListener('dragleave', e => { e.target.closest?.('#drop')?.classList.remove('drag'); });
@@ -2852,7 +2899,7 @@ document.addEventListener('dragstart', e => { if (e.target.closest?.('img, canva
   window.addEventListener('focus', off); window.addEventListener('pageshow', off); })();
 applyFrameColor();   // ショップで選んだ額縁の色
 // 公開サイトでは、ブラウザやホーム画面のアプリが古い版を覚えていても、新しい版が出ていたら自動で読み込み直す
-const BUILD = '20261212101548';
+const BUILD = '20261212102720';
 (function checkUpdate(){
   if (!/github\.io$/.test(location.hostname)) return;
   const run = () => fetch(location.pathname + '?nocache=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
