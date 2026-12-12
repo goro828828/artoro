@@ -1281,7 +1281,7 @@ function seedState(){
       { id: uid(), title:'くり返し', desc:'版画の試し刷り。', tags:['版画'], seed: 3141, style: 1, aspect:[4,5], at: now - 86400e3*40 },
     ],
     thumbId: null, collection, encounters, following: [], blocked: [], notifications: [],
-    passLog: { date: todayKey(), count: 5 },
+    passLog: { date: todayKey(), count: 0 },   // 人数は実際のすれ違い（位置情報）だけを数える
     coins: { date: todayKey(), n: COIN_DAILY },
     settings: { passMode:true, dailyLimit:20, receiveTags:[], location:'city', notifyPass:true, notifyGacha:true },
   };
@@ -1289,8 +1289,8 @@ function seedState(){
 let S; try { S = JSON.parse(localStorage.getItem(KEY)); } catch(e){ S = null; }
 if (!S || !S.me) S = seedState();
 migrateArt(); S.demoPlace = 'osakageidai';
-// デモのすれ違いは最新10件まで（押すたびにたまって地図が埋まらないように）。もらった作品（collection）は消さない
-const DEMO_MAX = 10;
+// デモのすれ違いは最新12件まで（押すたびにたまって地図が埋まらないように）。もらった作品（collection）は消さない
+const DEMO_MAX = 12;
 function pruneDemo(){ const d = (S.encounters || []).filter(e => !e.live && !isAIWork(e.work)).sort((a, b) => b.at - a.at);
   if (d.length <= DEMO_MAX) return false; const drop = new Set(d.slice(DEMO_MAX).map(e => e.id));
   S.encounters = S.encounters.filter(e => !drop.has(e.id)); return true; }
@@ -2347,19 +2347,20 @@ function notify(text, c, eid){ S.notifications.push({ id: uid(), text, at: Date.
 /* ================= actions ================= */
 function simulatePass(){
   if (S.live?.on){ liveStop(true); toast('位置情報を使った実際のすれ違いを止めて、デモに切り替えました'); }   // デモを押したら、実際のすれ違い（位置情報）は解除する
-  const s = S.settings; rollDay();
-  if (S.passLog.count >= s.dailyLimit){ toast(`今日は上限の${s.dailyLimit}人に達しました。上限は設定で変えられます。`); return; }
-  const n = Math.min(1 + Math.floor(Math.random()*2), s.dailyLimit - S.passLog.count), place = curPlace(); let added = 0, last;
-  for (let i = 0; i < n; i++){
-    let a, tries = 0; const met = h => isReal({ handle: h }) && S.encounters.some(e => e.work.artist.handle === h);   // 実在の作家とは1回だけ出会う
-    do { a = pick(REAL_LIST); tries++; } while ((isBlocked(a.handle) || met(a.handle) || (s.receiveTags.length && !museumOf(a)[0].tags.some(t => s.receiveTags.includes(t)))) && tries < 40);
-    if (isBlocked(a.handle) || met(a.handle) || (s.receiveTags.length && !museumOf(a)[0].tags.some(t => s.receiveTags.includes(t)))) continue;
-    // 届くのは相手のサムネ。作品は相手の美術館で1点選んでもらう
-    last = { id: uid(), source:'pass', place, at: Date.now() - i*1000, work: museumOf(a)[0], pickedId: null }; S.encounters.push(last); added++;
-  }
-  if (!added){ toast('近くにいたのは、受け取る条件に合わない人だけでした'); return; }
-  pruneDemo(); S.passLog.count += added; if (s.notifyPass) notify(`${place.name}で${added}人とすれ違いました。美術館から好きな作品を1点ずつもらえます`, null, last.id);
-  UI.carIndex = 0; save(); render(); toast(`${s.location === 'off' ? '' : place.name + 'で'}${added}人とすれ違いました`);
+  // デモは人数を数えない（1日の上限にも入れない）。押すたびに、登録しているデモユーザーからランダムに8〜12人を選び直して表示する
+  const s = S.settings, place = curPlace();
+  const ok = a => !isBlocked(a.handle) && (!s.receiveTags.length || museumOf(a)[0].tags.some(t => s.receiveTags.includes(t)));
+  const byPerson = {}; REAL_LIST.filter(ok).forEach(a => (byPerson[shownHandle(a)] ||= []).push(a));   // 同じ人の別アカウントは1人として数える
+  const people = Object.values(byPerson).map(as => pick(as));
+  for (let i = people.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [people[i], people[j]] = [people[j], people[i]]; }
+  const n = Math.min(people.length, 8 + Math.floor(Math.random() * 5));
+  if (!n){ toast('近くにいたのは、受け取る条件に合わない人だけでした'); return; }
+  const got = {}; S.encounters.forEach(e => { if (!e.live && e.pickedId) got[e.work.artist.handle] = e.pickedId; });   // もう作品をもらった人は、また出会っても「もらった」のまま
+  S.encounters = S.encounters.filter(e => e.live || isAIWork(e.work));   // 前のデモのすれ違いは入れ替える（もらった作品はそのまま）
+  const now = Date.now();
+  people.slice(0, n).forEach((a, i) => { S.encounters.push({ id: uid(), source:'pass', place, at: now - i*1000, work: museumOf(a)[0], pickedId: got[a.handle] || null }); });
+  if (s.notifyPass) notify(`${place.name}で${n}人とすれ違いました。美術館から好きな作品を1点ずつもらえます`, null, S.encounters[S.encounters.length - n].id);
+  UI.carIndex = 0; UI.selPin = null; save(); render(); toast(`${s.location === 'off' ? '' : place.name + 'で'}${n}人とすれ違いました`);
 }
 /* ================= 実機のすれ違い（実際に体験する） =================
    位置情報から「約280m四方のマス目の番号」と「約20m単位に丸めた場所」だけをサーバーに送り、10分以内に270m以内でアプリを開いていた人と出会う。
@@ -2822,7 +2823,7 @@ document.addEventListener('dragstart', e => { if (e.target.closest?.('img, canva
   window.addEventListener('focus', off); window.addEventListener('pageshow', off); })();
 applyFrameColor();   // ショップで選んだ額縁の色
 // 公開サイトでは、ブラウザやホーム画面のアプリが古い版を覚えていても、新しい版が出ていたら自動で読み込み直す
-const BUILD = '20261212094622';
+const BUILD = '20261212095214';
 (function checkUpdate(){
   if (!/github\.io$/.test(location.hostname)) return;
   const run = () => fetch(location.pathname + '?nocache=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
