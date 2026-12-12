@@ -2467,12 +2467,19 @@ function showSplash(){
     <button class="sp-start" type="button">タップしてはじめる</button>`;
   document.body.appendChild(el);
   let started = false;
-  const T0 = performance.now();   // 風車はこの時刻を基準に動かす（起動中は音なし）
+  const T0 = performance.now();   // 風車はこの時刻を基準に動かす
   const next = () => { setTimeout(() => { el.classList.add('p2'); gather(el.querySelector('.sp-gather'), T0 + 250); }, 250);   // ② 集まる
     setTimeout(() => { el.classList.add('p3'); }, reduced ? 900 : 2200);                          // ③ アイコン
     setTimeout(() => el.classList.add('p4'), reduced ? 1100 : 3150);                          // ④ 文字
     setTimeout(() => { el.classList.add('p5'); idle(); }, reduced ? 1300 : 4350); };          // タップしてはじめる（ここから、2秒そのままだとロゴがあそびだす）
   next();   // ロード画面はなし。開いたらすぐ5色の風車から
+  // オープニングの音。注意の「同意してはじめる」をタップしたので、ここから音が出せる（動きに合わせて鳴らす）
+  if (!reduced){ Sound.unlock();
+    Sound.se('whoosh', .02);                                                  // 風車が広がる
+    Sound.se('rush', .3);                                                     // 集まる
+    [0, 1, 2, 3, 4].forEach(k => Sound.se('poko', 2.2 + k * .08, k));         // ロゴの5色の帯が出る
+    [...'ARTORO'].forEach((_, i) => Sound.se('poko', 3.15 + .12 + i * .13, i + 2));   // 文字がひとつずつ跳ねる
+    Sound.se('sparkle', 4.35); }                                              // 「タップしてはじめる」
   // スタート画面のあそび：2秒なにも触らないと、ランダムな順番で次々にくり返す。触ると止まり、また2秒で再開。ロゴのタップでもひとつ起きる
   let run = 0, tm = null;
   const idle = () => { clearTimeout(tm); const my = ++run;
@@ -2503,7 +2510,7 @@ document.addEventListener('dragstart', e => { if (e.target.closest?.('img, canva
   window.addEventListener('focus', off); window.addEventListener('pageshow', off); })();
 applyFrameColor();   // ショップで選んだ額縁の色
 // 公開サイトでは、ブラウザやホーム画面のアプリが古い版を覚えていても、新しい版が出ていたら自動で読み込み直す
-const BUILD = '20261212053610';
+const BUILD = '20261212054841';
 (function checkUpdate(){
   if (!/github\.io$/.test(location.hostname)) return;
   const run = () => fetch(location.pathname + '?nocache=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
