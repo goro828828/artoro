@@ -2179,7 +2179,7 @@ function pageForm(P){
         <div class="sugg">${tagSugg(d)}</div></div>
       <div class="trow"><span>すれ違い通信のサムネにする</span><button type="button" class="sw" role="switch" aria-checked="${d.thumb}" aria-label="すれ違い通信のサムネにする" data-act="fThumb"></button></div>
       <p class="err" id="ferr" hidden></p>
-      ${P.id ? `<div class="pillbtns"><button class="pbtn" type="submit">完了</button><button type="button" class="pbtn red" data-act="askDelete">削除する</button></div>`
+      ${P.id ? `<div class="pillbtns" style="align-items:center"><button type="button" class="linkbtn" data-act="askDelete" style="color:var(--coral)">この作品を削除</button><button class="pbtn" type="submit" style="background:#F01E14;min-width:108px;height:36px;border-radius:18px">完了</button></div>`
         : `<div class="done"><button class="pbtn" type="submit">完了</button></div>`}
     </form>`);
 }
@@ -3039,7 +3039,7 @@ document.addEventListener('dragstart', e => { if (e.target.closest?.('img, canva
   window.addEventListener('focus', off); window.addEventListener('pageshow', off); })();
 applyFrameColor();   // ショップで選んだ額縁の色
 // 公開サイトでは、ブラウザやホーム画面のアプリが古い版を覚えていても、新しい版が出ていたら自動で読み込み直す
-const BUILD = '20261212104544';
+const BUILD = '20261212104718';
 (function checkUpdate(){
   if (!/github\.io$/.test(location.hostname)) return;
   const run = () => fetch(location.pathname + '?nocache=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
