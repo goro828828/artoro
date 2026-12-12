@@ -1458,7 +1458,7 @@ function orbitSVG(){
 }
 // 輪：円。床に落としたコインが最後にくるくる揺れるように、傾いたまま傾く向きが回っていく。
 // 輪の位置だけを立体で計算して、流れ星は画面の上に描くので、どの向きでも線の太さは変わらない（両端が細く、まんなかが太い）
-const ORB = { raf: 0, R: 92, cx: 150, cy: 66, base: 64 * Math.PI / 180, tilt: 20 * Math.PI / 180, W: 2.6, T: 3.2, L: .24, M: 36 };
+const ORB = { raf: 0, R: 92, cx: 150, cy: 66, base: 64 * Math.PI / 180, tilt: 20 * Math.PI / 180, W: 2.6, T: 5.2, P: 4.2, L: .24, M: 36 };
 function orbPoint(th, ph){
   // 円の上の点 (R cosθ, R sinθ, 0) を Rx(base)·Rz(φ)·Rx(tilt)·Rz(-φ) でまわす
   let x = ORB.R * Math.cos(th), y = ORB.R * Math.sin(th), z = 0, c, s2, t;
@@ -1483,7 +1483,7 @@ function orbitRun(){
   const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   const step = now => {
     const svgs = document.querySelectorAll('svg.orbit'); if (!svgs.length){ ORB.raf = 0; return; }
-    const t = still ? 0 : now / 1000, ph = t / 2.6 * Math.PI * 2, h = -t / ORB.T * Math.PI * 2;
+    const t = still ? 0 : now / 1000, ph = t / ORB.P * Math.PI * 2, h = -t / ORB.T * Math.PI * 2;
     const da = orbComet(h, ph), db = orbComet(h + Math.PI, ph);
     svgs.forEach(sv => { sv.querySelector('.ocomet.a')?.setAttribute('d', da); sv.querySelector('.ocomet.b')?.setAttribute('d', db); });
     ORB.raf = still ? 0 : requestAnimationFrame(step);
@@ -3030,7 +3030,7 @@ document.addEventListener('dragstart', e => { if (e.target.closest?.('img, canva
   window.addEventListener('focus', off); window.addEventListener('pageshow', off); })();
 applyFrameColor();   // ショップで選んだ額縁の色
 // 公開サイトでは、ブラウザやホーム画面のアプリが古い版を覚えていても、新しい版が出ていたら自動で読み込み直す
-const BUILD = '20261212113210';
+const BUILD = '20261212113416';
 (function checkUpdate(){
   if (!/github\.io$/.test(location.hostname)) return;
   const run = () => fetch(location.pathname + '?nocache=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
