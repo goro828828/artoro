@@ -251,9 +251,9 @@ body.shield img,body.shield canvas{filter:blur(40px)}
 .addtile:hover{border-color:var(--coral);color:var(--coral)}
 .mgrid .addtile{position:relative}
 .album{cursor:pointer}
-.album .heart{width:26px;height:26px;margin:-5px -2px -5px -6px;display:grid;place-items:center;border-radius:50%;color:#444}
-.album .heart{position:relative}.album .heart::after{content:"";position:absolute;inset:-9px;border-radius:50%}   /* 見た目はそのまま、押せる範囲だけ44pxに */
-.album .heart svg{width:15px;height:15px}
+.album .heart{width:34px;height:34px;margin:-9px -3px -9px -10px;display:grid;place-items:center;border-radius:50%;color:#444}
+.album .heart{position:relative}.album .heart::after{content:"";position:absolute;inset:-5px;border-radius:50%}   /* 押せる範囲は44px */
+.album .ah .heart svg{width:31px;height:31px;stroke-width:1.6}
 .album .heart.on{color:var(--coral)}
 .album .heart.on svg path{fill:currentColor}
 .album .ah .ttl2{display:inline-flex;align-items:center;gap:4px;min-width:0}
@@ -3061,7 +3061,7 @@ document.addEventListener('dragstart', e => { if (e.target.closest?.('img, canva
   window.addEventListener('focus', off); window.addEventListener('pageshow', off); })();
 applyFrameColor();   // ショップで選んだ額縁の色
 // 公開サイトでは、ブラウザやホーム画面のアプリが古い版を覚えていても、新しい版が出ていたら自動で読み込み直す
-const BUILD = '20261212142802';
+const BUILD = '20261212143109';
 (function checkUpdate(){
   if (!/github\.io$/.test(location.hostname)) return;
   const run = () => fetch(location.pathname + '?nocache=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
