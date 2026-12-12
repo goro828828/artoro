@@ -1140,7 +1140,7 @@ const REAL_ARTISTS = [
     ['01.jpg','窓',['絵の具','オリジナル'],[1100,1100]], ['02.jpg','冬',['絵の具','オリジナル'],[1100,825]],
     ['03.jpg','星',['ペン画','オリジナル'],[1100,776]] ] },
   // 日野さん。サムネは「らじうほたいそう」。CAELOの説明文には作品のリンクを入れる（作品の5つ目の値が説明文）
-  { name:'日野', handle:'hino', dir:'hino', link:{ url:'https://caelo-wayhome.vercel.app/', label:'caelo-wayhome.vercel.app' }, works:[
+  { name:'日野', handle:'hino', dir:'hino', icon:'icon.jpg', link:{ url:'https://caelo-wayhome.vercel.app/', label:'caelo-wayhome.vercel.app' }, works:[
     ['01.jpg','らじうほたいそう',['イラスト','キャラクター','オリジナル'],[1100,1100]],
     ['02.jpg','CAELO',['デジタルアート','オリジナル'],[656,1100],'https://caelo-wayhome.vercel.app/'] ] },
   // SSRさん。作品1点だけの単独アカウント
@@ -2795,7 +2795,7 @@ document.addEventListener('dragstart', e => { if (e.target.closest?.('img, canva
   window.addEventListener('focus', off); window.addEventListener('pageshow', off); })();
 applyFrameColor();   // ショップで選んだ額縁の色
 // 公開サイトでは、ブラウザやホーム画面のアプリが古い版を覚えていても、新しい版が出ていたら自動で読み込み直す
-const BUILD = '20261212081408';
+const BUILD = '20261212081514';
 (function checkUpdate(){
   if (!/github\.io$/.test(location.hostname)) return;
   const run = () => fetch(location.pathname + '?nocache=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
