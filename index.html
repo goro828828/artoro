@@ -2500,8 +2500,7 @@ function showSplash(){
   next();   // ロード画面はなし。開いたらすぐ5色の風車から
   // オープニングの音。注意の「同意してはじめる」をタップしたので、ここから音が出せる（動きに合わせて鳴らす）
   if (!reduced){ Sound.unlock();
-    if (window.__splashSE) Sound.se(window.__splashSE, .25);                   // 新しい音の候補（splashA / splashB）を試すとき。風車が広がって（0.9秒）縮む（1.0秒）
-    else { Sound.se('whoosh', .02); Sound.se('rush', .3); }                   // 今の音：風車が広がる → 集まる
+    Sound.se('splashB', .25);                                                 // 虹の風車：鉄琴とハープが駆け上がって広がり（0.9秒）、キラキラが舞い落ちて縮む（1.0秒）
     [0, 1, 2, 3, 4].forEach(k => Sound.se('poko', 2.2 + k * .08, k));         // ロゴの5色の帯が出る
     [...'ARTORO'].forEach((_, i) => Sound.se('poko', 3.15 + .12 + i * .13, i + 2));   // 文字がひとつずつ跳ねる
     Sound.se('sparkle', 4.35); }                                              // 「タップしてはじめる」
@@ -2536,7 +2535,7 @@ document.addEventListener('dragstart', e => { if (e.target.closest?.('img, canva
   window.addEventListener('focus', off); window.addEventListener('pageshow', off); })();
 applyFrameColor();   // ショップで選んだ額縁の色
 // 公開サイトでは、ブラウザやホーム画面のアプリが古い版を覚えていても、新しい版が出ていたら自動で読み込み直す
-const BUILD = '20261212061433';
+const BUILD = '20261212061740';
 (function checkUpdate(){
   if (!/github\.io$/.test(location.hostname)) return;
   const run = () => fetch(location.pathname + '?nocache=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
