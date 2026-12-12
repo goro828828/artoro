@@ -1,7 +1,7 @@
 // ARTORO 実機すれ違い用の共通処理
 import { getStore } from '@netlify/blobs';
 import { webcrypto as crypto } from 'node:crypto';
-export const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET,POST,PUT,OPTIONS', 'access-control-allow-headers': 'content-type,x-artoro-sec,x-artoro-pid' };
+export const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET,POST,PUT,OPTIONS', 'access-control-allow-headers': 'content-type,x-artoro-sec' };
 export const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { ...CORS, 'content-type': 'application/json', 'cache-control': 'no-store' } });
 export const store = name => getStore({ name, consistency: 'strong' });
 export const okId = s => typeof s === 'string' && /^[a-z0-9]{12,40}$/i.test(s);
@@ -27,23 +27,4 @@ export function cleanUser(u, pid){
   if (!works.length) return null;
   const link = str(u.link, 200);
   return { pid, name: str(u.name, 24) || '名前なし', bio: str(u.bio, 150), link: /^https?:\/\/[^\s<>"']+$/i.test(link) ? link : '', handle: str(u.handle, 24).replace(/[^A-Za-z0-9._]/g, '') || 'artoro_user', avatarSeed: Math.round(+u.avatarSeed) || 0, av: /^[a-z0-9]{12,40}\/av[A-Za-z0-9]{1,30}$/.test(u.av || '') && u.av.startsWith(pid + '/') ? u.av : null, works };
-}
-
-// AIで不適切な画像かを確かめる（Netlifyの環境変数 ANTHROPIC_API_KEY があるときだけ。結果は画像ごとに覚えておく）
-const MODEL = 'claude-haiku-5-5';
-const PROMPT = `あなたは、全年齢向けのイラスト・アート共有アプリの画像チェック係です。この画像を、知らない人のガチャに出してよいか判定してください。
-出してはいけないもの：露骨な性的表現・性器や乳首の露出、未成年を性的に描いたもの、グロテスクな流血・残酷な表現、差別やヘイトの表現、違法行為の助長、実在の人の写真や個人情報（住所・電話番号・身分証など）、作品ではない広告やスパム。
-芸術的なヌードでも露出があるものは出さないでください。普通のイラスト・絵画・写真作品・キャラクター・軽い戦闘描写は出して大丈夫です。
-JSONだけで答えてください：{"ok": true または false, "reason": "出せない理由（日本語で短く。okならから文字）"}`;
-export const apiKey = () => (globalThis.Netlify?.env?.get?.('ANTHROPIC_API_KEY')) || process.env.ANTHROPIC_API_KEY || '';
-export async function moderateBuf(buf, type){
-  const key = apiKey(); if (!key) return { ok: true, skipped: true };
-  const res = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', signal: AbortSignal.timeout(8000),
-    headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-    body: JSON.stringify({ model: MODEL, max_tokens: 300, thinking: { type: 'disabled' }, messages: [{ role: 'user', content: [
-      { type: 'image', source: { type: 'base64', media_type: /^image\/(jpeg|png|webp)$/.test(type || '') ? type : 'image/jpeg', data: Buffer.from(buf).toString('base64') } },
-      { type: 'text', text: PROMPT } ] }] }) });
-  if (!res.ok) return null;   // うまく確かめられなかったときは null（呼んだ側で決める）
-  const j = await res.json(), t = (j.content || []).map(c => c.text || '').join(''), m = /\{[\s\S]*\}/.exec(t);
-  try { const v = JSON.parse(m[0]); return { ok: v.ok === true, reason: String(v.reason || '').slice(0, 60), keep: true }; } catch { return null; }
 }

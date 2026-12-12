@@ -11,8 +11,7 @@ const handler = async req => {
     const type = req.headers.get('content-type') || '';
     if (!/^image\/(jpeg|png|webp)$/.test(type)) return json({ error: 'bad type' }, 415);
     const buf = await req.arrayBuffer(); if (!buf.byteLength || buf.byteLength > MAX) return json({ error: 'too large' }, 413);
-    await st.set(k, buf, { metadata: { type } }); await store('gacha').delete(`chk/${k}`);   // 画像が変わったら、AIのチェックをやり直す
-    return json({ ok: true });
+    await st.set(k, buf, { metadata: { type } }); return json({ ok: true });
   }
   const r = await st.getWithMetadata(k, { type: 'arrayBuffer' });
   if (!r) return new Response('not found', { status: 404, headers: CORS });

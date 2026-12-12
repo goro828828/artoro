@@ -286,7 +286,6 @@ body.shield img,body.shield canvas{filter:blur(40px)}
 .repdlg{width:min(320px,100%);text-align:left}.repdlg h2,.repdlg>p{text-align:center}
 .reps{display:grid;gap:2px;margin:0 0 8px}.reps label,.repblk{display:flex;align-items:center;gap:8px;font-size:13px;padding:6px 4px}
 .reps input,.repblk input{accent-color:var(--coral);width:16px;height:16px}.repblk{color:#555;margin-bottom:6px}
-.gsmsg{font-size:12px;color:#555;background:var(--bg2);border-radius:12px;padding:10px 12px;margin:10px 0 0}
 .ucredit{font-size:10.5px;color:var(--muted);margin:6px 0 0}
 .wall-owner .olink{margin-left:auto;max-width:52%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;font-weight:700;color:var(--blue,#4CA0FF);background:#EEF5FF;border-radius:999px;padding:6px 12px;text-decoration:none}
 .wall-owner span{font-size:11px;color:var(--muted);display:block;line-height:1.2}
@@ -1360,7 +1359,8 @@ function aiDefaults(){
     S.myWorks = (S.myWorks || []).filter(w => w.img || ![4411, 9123, 3141].includes(w.seed)); S.aiV1 = true; }
   if (!S.myWorks.length) S.myWorks = S.aiPick.map((w, i) => ({ id: uid(), ai: true, at: Date.now() - (i + 1) * 86400e3 * 7, ...w, tags: w.tags.slice(), aspect: w.aspect.slice() }));
 }
-S.encounters = (S.encounters || []).filter(e => e.live || !gachaOnly(e.work.artist));   // ガチャだけの作家とのすれ違いは消す（もらった作品は残す）
+S.encounters = (S.encounters || []).filter(e => e.live || !gachaOnly(e.work.artist));
+delete S.gshare; if (S.settings) delete S.settings.gachaShare;   // 「自分の作品をガチャに出す」はやめた   // ガチャだけの作家とのすれ違いは消す（もらった作品は残す）
 aiDefaults(); pruneDemo(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){}
 // 実在の作家が加わったら、前から使っている人のデータにも、その人との「すれ違い」を1件足す
 (function addRealEncounters(){ let added = false; S.realSeen ||= [];
@@ -1856,7 +1856,6 @@ function propSVG(kind){
   return P[kind] || '';
 }
 function viewGacha(){
-  gachaPool();
   rollDay(); const cat = GACHA_CATS[UI.cat], n = S.coins.n, tap = !!UI.gPhase;
   const land = 'M20,90c18-30 52-34 70-18 10 9 4 24 20 30 22 8 30 34 12 46-20 13-46-6-62-10-22-5-48-14-40-48zM150,60c26-14 64-8 78 12 9 13-6 22-2 36 5 17 26 22 18 40-10 20-44 14-58 0-12-12-6-30-22-40-20-12-34-36-14-48zM290,120c16-12 44-10 54 6 8 13-8 26-24 30-22 5-46-20-30-36zM90,190c24-6 52 6 52 22s-30 26-50 18-24-36-2-40z';
   return `<div class="app pad-nav" style="position:relative">
@@ -1927,8 +1926,7 @@ function draw(){
   rollDay(); if (S.coins.n <= 0 || UI.gPhase) return;
   const cat = GACHA_CATS[UI.cat];
   const all = REAL_LIST.filter(a => !isBlocked(a.handle)).flatMap(realMuseum), ok = cat.tags ? all.filter(x => x.tags.some(t => cat.tags.includes(t))) : all;
-  const rw = Math.random() < 0.3 ? gachaRemote(cat) : null;   // 3割くらいで、ほかのユーザーの作品が出る
-  const w = rw || { ...pick(ok.length ? ok : all) };
+  const w = { ...pick(ok.length ? ok : all) };
   w.at = Date.now();
   const c = { id: uid(), source:'gacha', place:null, at: Date.now(), work: w };
   S.coins.n--; S.collection.push(c); if (S.settings.notifyGacha) notify(`ガチャで「${w.title}」（${w.artist.name}）が届きました`, c); save();
@@ -2219,9 +2217,7 @@ function pageSettings(P){
       <div class="sgroup"><h3>BGMを試聴</h3>${[['settings','設定'],['home','ホーム'],['gacha','ガチャ'],['museum','マイ美術館・他人の作品'],['shop','ショップ']].map(([k, l]) => `<button class="radio" role="radio" aria-checked="${(UI.bgmPreview || 'settings') === k}" data-bgmprev="${k}"><span class="lbl">${l}</span><span class="o"></span></button>`).join('')}</div>
       <p class="help">ブラウザの決まりで、最初に画面をタップしたときから音が鳴ります。スマホのマナーモードでは鳴らないことがあります。</p>`);
   if (p === 'notify') return shell('お知らせ', `${trow(s.notifyPass,'tNotifyPass','すれ違い','誰かとすれ違って作品が届いたとき')}${trow(s.notifyGacha,'tNotifyGacha','ガチャ','ガチャで作品が届いたとき')}`);
-  if (p === 'privacy') return shell('アカウントのプライバシー', trow(S.me.private,'tPrivate','非公開アカウント','オンにすると、あなたの美術館はすれ違った人だけが見られます。すれ違いで届くサムネはこれまでどおり届きます。')
-    + trow(S.settings.gachaShare && !S.me.private,'tGachaShare','自分の作品をガチャに出す','オンにすると、「すれ違いで見せる展示室」の作品が、ほかの人のガチャから出るようになります。出す前にAIで画像をチェックします。非公開アカウントのときは出ません。')
-    + (S.settings.gachaShare && S.gshare?.msg ? `<p class="gsmsg">${esc(S.gshare.msg)}</p>` : ''));
+  if (p === 'privacy') return shell('アカウントのプライバシー', trow(S.me.private,'tPrivate','非公開アカウント','オンにすると、あなたの美術館はすれ違った人だけが見られます。すれ違いで届くサムネはこれまでどおり届きます。'));
   if (p === 'blocked') return shell('ブロック済み', S.blocked.length ? S.blocked.map(b => `<div class="srow"><img src="${artistAv(b)}" alt="" style="width:36px;height:36px;border-radius:50%"><span class="lbl">${esc(b.name)}<small>@${esc(shownHandle(b))}</small></span><button class="editbtn" data-unblock="${esc(b.handle)}">ブロックを解除</button></div>`).join('') : '<div class="empty">ブロックしている人はいません。作品の「削除する」からブロックできます。</div>');
   if (p === 'data'){ const bytes = (() => { try { return (localStorage.getItem(KEY) || '').length; } catch(e){ return 0; } })();
     return shell('データとストレージ', `<dl class="kv"><dt>すれ違った人</dt><dd>${(S.encounters || []).length}人</dd><dt>受け取った作品</dt><dd>${S.collection.length}点</dd><dt>マイ美術館</dt><dd>${S.myWorks.length}点</dd><dt>保存サイズ</dt><dd>${(bytes/1024).toFixed(1)} KB</dd></dl>
@@ -2533,43 +2529,6 @@ async function myPublicUser(){
   return { name: S.me.name, handle: S.me.handle, bio: S.me.bio || '', link: S.me.link || '', avatarSeed: S.me.avatarSeed, av: await liveAvatar().catch(() => null),
     works: up.map(w => ({ id: liveWid(w), title: w.title, desc: w.desc || '', tags: w.tags, aspect: w.aspect, k: S.live.pid + '/' + liveWid(w) })) };
 }
-/* ================= ほかのユーザーの作品をガチャに出す =================
-   設定で「自分の作品をガチャに出す」をオンにした人の「すれ違いで見せる展示室」の作品を、サーバーのガチャ用の一覧にのせる。
-   のせる前にサーバーでAIが画像をチェックし、不適切なものはのせない。3人から通報された人は出さない */
-const GS = { busy: false, pool: [], poolAt: 0 };
-async function gachaSync(force){
-  if (GS.busy) return; GS.busy = true; S.gshare ||= {};
-  try {
-    const on = S.settings.gachaShare && !S.me.private;
-    if (!on){ if (S.gshare.joined){ const r = await fetch(`${LIVE_API}/api/gacha`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'leave', pid: S.live.pid, sec: S.live.sec }) }); if (r.ok){ S.gshare = {}; save(); } } return; }
-    const user = await myPublicUser();
-    if (!user){ S.gshare.msg = '「すれ違いで見せる展示室」に作品を飾ると、ガチャに出るようになります。'; save(); if (topPage()?.page === 'privacy') renderPage(true); return; }
-    const sig = String(hash(JSON.stringify(user)));
-    if (!force && S.gshare.sig === sig && Date.now() - (S.gshare.at || 0) < 864e5) return;   // 変わっていなければ1日に1回だけ送りなおす
-    const r = await fetch(`${LIVE_API}/api/gacha`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'join', pid: S.live.pid, sec: S.live.sec, user }) });
-    const j = await r.json().catch(() => ({}));
-    const ng = (j.ng || []).map(x => `「${x.title || '無題'}」`).join('');
-    S.gshare = { joined: !!j.ok, sig, at: Date.now(), msg: j.hidden ? '通報が多かったため、ガチャには出せなくなっています。'
-      : j.ok ? `${j.n}点の作品がガチャに出ています。${ng ? `AIのチェックで${ng}は出せませんでした。` : ''}`
-      : ng ? `AIのチェックで${ng}は出せませんでした。別の作品を飾ってみてください。` : 'ガチャに出せる作品がありませんでした。' };
-    save(); if (topPage()?.page === 'privacy') renderPage(true);
-  } catch { S.gshare.msg = 'サーバーにつながりませんでした。あとでもう一度ためします。'; S.gshare.sig = ''; save(); }
-  finally { GS.busy = false; }
-}
-setTimeout(() => gachaSync(), 4000); setInterval(() => { if (!document.hidden) gachaSync(); }, 120e3);
-// ガチャを開いたときに、ほかのユーザーの候補を取ってくる（5分ごと）
-async function gachaPool(){
-  if (Date.now() - GS.poolAt < 300e3) return; GS.poolAt = Date.now();
-  try { const j = await (await fetch(`${LIVE_API}/api/gacha`)).json(); GS.pool = (j.users || []).filter(u => u?.pid && u.pid !== S.live.pid && u.works?.length); } catch { GS.poolAt = 0; }
-}
-// ガチャで、ほかのユーザーの作品を引く（ブロック・通報した人は出さない）。合う作品がなければ null
-function gachaRemote(cat){
-  const ok = GS.pool.filter(u => !isBlocked(u.handle) && !(S.reported || []).some(r => r.rid === u.pid));
-  const cands = ok.flatMap(u => u.works.filter(w => !cat.tags || (w.tags || []).some(t => cat.tags.includes(t))).map(w => ({ u, w })));
-  if (!cands.length) return null; const { u, w } = pick(cands);
-  S.remote[u.pid] = { ...(S.remote[u.pid] || {}), name: u.name, handle: u.handle, bio: u.bio || '', link: u.link || '', avatarSeed: u.avatarSeed, av: u.av || null, works: u.works, at: S.remote[u.pid]?.at || Date.now() };
-  return { id: u.pid + ':' + w.id, img: `${LIVE_API}/api/img?k=${encodeURIComponent(w.k)}`, aspect: w.aspect, title: w.title || '無題', desc: w.desc || '', tags: (w.tags || []).slice(), artist: { name: u.name, handle: u.handle, rid: u.pid } };
-}
 function remoteMuseum(a){ const r = S.remote?.[a.rid]; if (!r) return (S.encounters || []).filter(e => e.work.artist.rid === a.rid).slice(0, 1).map(e => e.work);
   const info = { name: r.name, handle: r.handle, rid: a.rid };
   return r.works.map((w, i) => ({ id: a.rid + ':' + w.id, img: `${LIVE_API}/api/img?k=${encodeURIComponent(w.k)}`, aspect: w.aspect, title: w.title || '無題', desc: w.desc || '', tags: (w.tags || []).slice(), artist: info, at: r.at + i })); }
@@ -2782,14 +2741,13 @@ document.addEventListener('click', e => {
     case 'doBlock': { const a = P.type === 'detail' ? P.w.artist : P.artist; if (!isBlocked(a.handle)) S.blocked.push({ name:a.name, handle:a.handle }); save(); closeFx(); UI.pages = UI.pages.filter(p => p.type !== 'detail' && !((p.kind === 'artist' || p.type === 'user') && p.artist.handle === a.handle)); toast(`@${a.handle} をブロックしました`); render(); break; }
     case 'modalBg': if (e.target === b) closeFx(); break;
     case 'askReport': { const a = P.type === 'detail' ? P.w.artist : P.artist, wt = P.type === 'detail' ? `「${esc(P.w.title)}」` : `@${esc(shownHandle(a))}`;
-      modal(`<div class="dialog repdlg" role="dialog" aria-modal="true" aria-labelledby="dlgR"><h2 id="dlgR">${wt}を通報</h2><p>理由を選んでください。運営で確認します。</p>
+      modal(`<div class="dialog repdlg" role="dialog" aria-modal="true" aria-labelledby="dlgR"><h2 id="dlgR">${wt}を通報</h2><p>理由を選んでください。</p>
         <div class="reps">${[['inappropriate','不適切な内容（性的・暴力的など）'],['copyright','無断転載・なりすまし'],['spam','スパム・宣伝'],['other','その他']].map(([v, l], i) => `<label><input type="radio" name="rr" value="${v}" ${i ? '' : 'checked'}>${l}</label>`).join('')}</div>
         <label class="repblk"><input type="checkbox" id="rblk" checked>あわせてこの人をブロックする</label>
         <div class="row"><button data-act="modalCancel">キャンセル</button><button class="del" data-act="doReport">通報する</button></div></div>`); break; }
     case 'doReport': { const a = P.type === 'detail' ? P.w.artist : P.artist, reason = $('input[name=rr]:checked')?.value || 'other', blk = $('#rblk')?.checked;
       const wid = P.type === 'detail' ? String(P.w.id).split(':').pop() : '';
       (S.reported ||= []).push({ handle: a.handle, rid: a.rid || null, reason, wid, at: Date.now() });
-      if (a.rid) fetch(`${LIVE_API}/api/gacha`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'report', pid: S.live.pid, sec: S.live.sec, target: a.rid, reason, wid }) }).catch(() => {});
       save(); closeFx();
       if (blk){ if (!isBlocked(a.handle)) S.blocked.push({ name: a.name, handle: a.handle }); save(); UI.pages = UI.pages.filter(p => p.type !== 'detail' && !((p.kind === 'artist' || p.type === 'user') && p.artist.handle === a.handle)); render(); }
       toast(blk ? '通報してブロックしました' : '通報しました。ご協力ありがとうございます'); break; }
@@ -2817,9 +2775,7 @@ document.addEventListener('click', e => {
     case 'tBgm': S.settings.bgm = S.settings.bgm === false; Sound.applyVol(); save(); renderPage(true); break;
     case 'tVibe': S.settings.vibe = S.settings.vibe === false; save(); renderPage(true); if (S.settings.vibe !== false) Haptic.tap(); break;
     case 'tSe': S.settings.se = S.settings.se === false; Sound.applyVol(); save(); renderPage(true); break;
-    case 'tPrivate': S.me.private = !S.me.private; save(); renderPage(true); gachaSync(true); break;
-    case 'tGachaShare': if (S.me.private){ toast('非公開アカウントのときはガチャに出せません'); break; }
-      S.settings.gachaShare = !S.settings.gachaShare; S.gshare = { ...(S.gshare || {}), msg: S.settings.gachaShare ? '作品をチェックしています…' : '' }; save(); renderPage(true); gachaSync(true); break;
+    case 'tPrivate': S.me.private = !S.me.private; save(); renderPage(true); break;
     case 'askReset': modal(`<div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="dlgR"><h2 id="dlgR">データを初期化</h2><p>受け取った作品・マイ美術館・設定をすべて消して、最初の状態に戻します。元に戻せません。</p><div class="row"><button data-act="modalCancel">キャンセル</button><button class="del" data-act="doReset">初期化</button></div></div>`); break;
     case 'doReset': { const keep = S.aiPick; closeFx(); S = seedState(); S.aiPick = keep; S.aiV1 = true; aiDefaults(); } S.demoPlace = 'osakageidai'; ensureAlbums(); save(); UI.pages = []; UI.tab = 'home'; UI.carIndex = 0; render(); toast('データを初期化しました'); break;
     default:
@@ -2887,18 +2843,12 @@ function avcDone(){
   closeFx(); const P = topPage(); if (P?.page !== 'edit') return;
   P.form = { name:$('#pname').value, handle:$('#phandle').value, bio:$('#pbio').value, link:$('#plink').value, avatarSeed: P.form.avatarSeed, avatarImg: cv.toDataURL('image/jpeg', .85) }; renderPage(true);
 }
-// マイ美術館に作品を追加・更新する。新しい画像は、追加する前にAIで不適切な画像かを確かめる
-async function saveWork(P){
+// マイ美術館に作品を追加・更新する
+function saveWork(P){
     syncForm(); const d = P.draft, er = $('#ferr');
     const msg = !d.img && d.seed == null ? '作品の画像を選んでください。' : !d.title.trim() ? 'タイトルを入力してください。' : !d.tags.length ? 'タグを1つ以上つけてください。' : '';
     if (msg){ er.textContent = msg; er.hidden = false; return; }
-    const prevImg = P.id && S.myWorks.find(w => w.id === P.id)?.img;
-    if (d.img && d.img !== prevImg){
-      const btn = $('#workForm [type=submit]'), label = btn?.textContent; if (btn){ btn.disabled = true; btn.textContent = 'AIでチェック中…'; }
-      const v = await aiCheck(d.img); if (btn){ btn.disabled = false; btn.textContent = label; }
-      if (topPage() !== P) return;
-      if (!v.ok){ er.textContent = `AIのチェックで、この画像は追加できませんでした${v.reason ? `（${v.reason}）` : ''}。別の画像を選んでください。`; er.hidden = false; return; }
-    }
+
     const data = { title: d.title.trim(), desc: d.desc.trim(), tags: d.tags.slice(), aspect: d.aspect, img: d.img || undefined, seed: d.img ? undefined : d.seed, style: d.style };
     let id = P.id;
     let al = null;
@@ -2910,17 +2860,6 @@ async function saveWork(P){
     pinThumb(al); syncThumb();
     save(); pop(); toast(d.thumb && !wasThumb ? `「${al.name}」のサムネにして、左上に移しました` : P.id ? '作品を更新しました' : `「${al.name}」に作品を追加しました`);
 
-}
-// 画像をAIに確かめてもらう（長い辺768pxのJPEGにして送る。サーバーにつながらないときは追加できる）
-async function aiCheck(url){
-  try {
-    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
-    const k = Math.min(1, 768 / Math.max(img.naturalWidth, img.naturalHeight)), cv = document.createElement('canvas'); cv.width = Math.round(img.naturalWidth * k); cv.height = Math.round(img.naturalHeight * k);
-    const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(img, 0, 0, cv.width, cv.height);
-    const blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', .82));
-    const r = await fetch(`${LIVE_API}/api/check`, { method: 'POST', headers: { 'content-type': 'image/jpeg', 'x-artoro-pid': S.live.pid, 'x-artoro-sec': S.live.sec }, body: blob, signal: AbortSignal.timeout(15000) });
-    const j = await r.json(); return r.ok ? j : { ok: true, unchecked: true };
-  } catch { return { ok: true, unchecked: true }; }
 }
 document.addEventListener('dragover', e => { const dz = e.target.closest?.('#drop'); if (dz){ e.preventDefault(); dz.classList.add('drag'); } });
 document.addEventListener('dragleave', e => { e.target.closest?.('#drop')?.classList.remove('drag'); });
@@ -3023,7 +2962,8 @@ function showWarning(then){
     <div class="wicon" aria-hidden="true">⚠️</div><h2 id="warnT">ご注意ください</h2>
     <div id="warnD"><p>このアプリに掲載されている作品は、すべて作家さん本人のものです。</p>
     <p><b>作品を無断でダウンロード・保存・転載すること、AIなどに学習させることは固く禁止します。</b></p>
-    <p>違反が確認された場合は、こちらから端末を特定し、直接注意・勧告を行うことがあります。</p></div>
+    <p>違反が確認された場合は、こちらから端末を特定し、直接注意・勧告を行うことがあります。</p>
+    <p><b>不適切な画像は、警告なしにこちら側へ自動で送信され、監視・確認される場合があります。</b></p></div>
     <button class="wok" type="button">同意してはじめる</button></div></div>`;
   const ok = $('#fx .wok');   // 自動でフォーカスしない（ボタンに青い縁が出てしまうため）
   ok.addEventListener('click', e => { e.stopPropagation(); then?.();   // 後ろでロゴの演出をはじめて、注意はふわっと消す
@@ -3039,7 +2979,7 @@ document.addEventListener('dragstart', e => { if (e.target.closest?.('img, canva
   window.addEventListener('focus', off); window.addEventListener('pageshow', off); })();
 applyFrameColor();   // ショップで選んだ額縁の色
 // 公開サイトでは、ブラウザやホーム画面のアプリが古い版を覚えていても、新しい版が出ていたら自動で読み込み直す
-const BUILD = '20261212104718';
+const BUILD = '20261212105943';
 (function checkUpdate(){
   if (!/github\.io$/.test(location.hostname)) return;
   const run = () => fetch(location.pathname + '?nocache=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
