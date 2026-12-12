@@ -40,7 +40,7 @@ export async function moderateBuf(buf, type){
   const key = apiKey(); if (!key) return { ok: true, skipped: true };
   const res = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', signal: AbortSignal.timeout(8000),
     headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-    body: JSON.stringify({ model: MODEL, max_tokens: 120, messages: [{ role: 'user', content: [
+    body: JSON.stringify({ model: MODEL, max_tokens: 300, thinking: { type: 'disabled' }, messages: [{ role: 'user', content: [
       { type: 'image', source: { type: 'base64', media_type: /^image\/(jpeg|png|webp)$/.test(type || '') ? type : 'image/jpeg', data: Buffer.from(buf).toString('base64') } },
       { type: 'text', text: PROMPT } ] }] }) });
   if (!res.ok) return null;   // うまく確かめられなかったときは null（呼んだ側で決める）
