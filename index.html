@@ -1307,7 +1307,8 @@ const albumWorks = al => al.workIds.map(id => S.myWorks.find(w => w.id === id)).
 const thumbAlbum = () => passAlbum();
 const meAv = () => art(S.me.avatarSeed, 0, [1,1], 140);
 const artistAv = a => { const r = REAL_BY[a.handle]; return r && r.icon ? `img/works/${r.dir}/${r.icon}?v=2` : art(hash(a.handle), 0, [1,1], 120); };
-function homeItems(){ const t = todayKey(); const passes = encs(); const today = passes.filter(c => todayKey(new Date(c.at)) === t); return { list: today.length ? today : passes.slice(0, 8), today: !!today.length }; }
+// 実際のすれ違いをしている間は、ホームには実際にすれ違った人だけを出す（デモの人は出さない。もらった作品はそのまま残る）
+function homeItems(){ const t = todayKey(); const passes = encs().filter(e => !S.live?.on || e.live); const today = passes.filter(c => todayKey(new Date(c.at)) === t); return { list: today.length ? today : passes.slice(0, 8), today: !!today.length }; }
 
 /* ================= shared pieces ================= */
 function navHTML(){
@@ -1422,6 +1423,7 @@ function viewHome(){
   if (map) return `<div class="app wrap pad-nav home">${head}${mapHTML()}</div>`;
   const body = list.length ? `<div class="car" id="car">${list.map((c, i) => `<button class="car-item" data-ci="${i}" aria-label="${esc(c.work.artist.name)}さんのサムネ「${esc(c.work.title)}」／美術館へ">${frame(c.work)}</button>`).join('')}</div>
       <div id="carInfo">${infoCard(list[UI.carIndex], { enc:true })}</div>`
+    : S.live?.on ? `<div class="car-empty">まだ実際には誰ともすれ違っていません。<br>アプリを開いたまま出かけてみましょう。</div>`
     : `<div class="car-empty">まだ誰ともすれ違っていません。<br>すれ違い通信をオンにして出かけてみましょう。</div>`;
   return `<div class="app wrap pad-nav home">${head}${body}
     <div class="demo">${S.settings.passMode ? `<button class="linkbtn" data-act="simulate">${I.pass}すれ違いを試す（デモ）</button>${liveBtn()}`
@@ -2233,6 +2235,7 @@ function notify(text, c, eid){ S.notifications.push({ id: uid(), text, at: Date.
 
 /* ================= actions ================= */
 function simulatePass(){
+  if (S.live?.on){ toast('実際に体験している間はデモは使えません。止めると試せます'); return; }
   const s = S.settings; rollDay();
   if (S.passLog.count >= s.dailyLimit){ toast(`今日は上限の${s.dailyLimit}人に達しました。上限は設定で変えられます。`); return; }
   const n = Math.min(1 + Math.floor(Math.random()*2), s.dailyLimit - S.passLog.count), place = curPlace(); let added = 0, last;
@@ -2703,7 +2706,7 @@ document.addEventListener('dragstart', e => { if (e.target.closest?.('img, canva
   window.addEventListener('focus', off); window.addEventListener('pageshow', off); })();
 applyFrameColor();   // ショップで選んだ額縁の色
 // 公開サイトでは、ブラウザやホーム画面のアプリが古い版を覚えていても、新しい版が出ていたら自動で読み込み直す
-const BUILD = '20261212070139';
+const BUILD = '20261212070553';
 (function checkUpdate(){
   if (!/github\.io$/.test(location.hostname)) return;
   const run = () => fetch(location.pathname + '?nocache=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
