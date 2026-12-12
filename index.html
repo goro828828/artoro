@@ -1134,6 +1134,10 @@ const REAL_ARTISTS = [
     ['01.jpg','八握剣異戒神将魔虚羅',['ファンアート','呪術廻戦','イラスト'],[816,568]], ['02.jpg','まこら',['ファンアート','呪術廻戦','イラスト'],[855,731]],
     ['03.jpg','GOD S.U',['デジタルアート','イラスト'],[818,1100]], ['04.jpg','',['デジタルアート','イラスト'],[818,1100]],
     ['05.jpg','',['デジタルアート','イラスト'],[736,449]] ] },
+  // 上田唯奈さん。タイトルはフォルダ名（窓・冬・星）
+  { name:'上田唯奈', handle:'ueda_yuina', dir:'ueda', works:[
+    ['01.jpg','窓',['絵の具','オリジナル'],[1100,1100]], ['02.jpg','冬',['絵の具','オリジナル'],[1100,825]],
+    ['03.jpg','星',['ペン画','オリジナル'],[1100,776]] ] },
   // SSRさん。作品1点だけの単独アカウント
   { name:'SSR', handle:'ssr', dir:'ssr', works:[
     ['01.jpg','SSR',['写真'],[777,1100]] ] },
@@ -2783,7 +2787,7 @@ document.addEventListener('dragstart', e => { if (e.target.closest?.('img, canva
   window.addEventListener('focus', off); window.addEventListener('pageshow', off); })();
 applyFrameColor();   // ショップで選んだ額縁の色
 // 公開サイトでは、ブラウザやホーム画面のアプリが古い版を覚えていても、新しい版が出ていたら自動で読み込み直す
-const BUILD = '20261212075157';
+const BUILD = '20261212080650';
 (function checkUpdate(){
   if (!/github\.io$/.test(location.hostname)) return;
   const run = () => fetch(location.pathname + '?nocache=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
