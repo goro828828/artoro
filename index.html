@@ -1901,10 +1901,21 @@ function fitHome(){
   // 余っているときは額を大きくし（横幅の78%・340pxまで）、足りないときは小さくする
   const iw = parseFloat(getComputedStyle(car.querySelector('.car-item')).flexBasis) || 272, fh = car.offsetHeight - 30;
   const nw = Math.max(iw * .5, Math.min(iw * (fh - over - 2) / fh, innerWidth * .78, 340)); car.style.setProperty('--iw', Math.floor(nw) + 'px');
+  // まだはみ出していたら、もう少し小さくする（額の高さは幅にきっちり比例しないため）
+  for (let k = 0; k < 4; k++){ const o = home.scrollHeight - H; if (o <= 0) break; const cw = parseFloat(car.style.getPropertyValue('--iw')), ch = car.offsetHeight - 30;
+    car.style.setProperty('--iw', Math.floor(Math.max(iw * .5, cw * (ch - o - 4) / ch)) + 'px'); }
 }
+// 作品の画像や文字が読み込まれたあと・画面の高さが変わったあと（ホーム画面から開いたときなど）に、もう一度収め直す
+let refitRAF = 0;
+function refitHome(){ cancelAnimationFrame(refitRAF); refitRAF = requestAnimationFrame(() => { const car = $('#car'); if (!car || UI.tab !== 'home' || UI.pages.length) return;
+  fitHome(); const it = car.children[UI.carIndex]; if (it) car.scrollLeft = it.offsetLeft + it.offsetWidth / 2 - car.clientWidth / 2; }); }
+window.visualViewport?.addEventListener('resize', refitHome); addEventListener('pageshow', refitHome); addEventListener('orientationchange', () => setTimeout(refitHome, 300));
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refitHome(); }); document.fonts?.ready?.then(refitHome);
 function bindCarousel(){
   fitHome();
-  const car = $('#car'); if (!car) return; const items = [...car.children]; const { list, today } = homeItems();
+  const car = $('#car'); if (!car) return;
+  car.querySelectorAll('img').forEach(im => { if (!im.complete) im.addEventListener('load', refitHome, { once: true }); }); setTimeout(refitHome, 600); setTimeout(refitHome, 1600);
+  if (window.ResizeObserver){ const ro = new ResizeObserver(refitHome); [$('#carInfo'), $('.home .demo'), $('.home .chead')].forEach(el => el && ro.observe(el, { box: 'border-box' })); } const items = [...car.children]; const { list, today } = homeItems();
   const update = () => {
     const mid = car.scrollLeft + car.clientWidth / 2; let best = 0, bd = 1e9;
     items.forEach((it, i) => { const c = it.offsetLeft + it.offsetWidth / 2, d = (c - mid) / it.offsetWidth; const ad = Math.min(1, Math.abs(d));
@@ -3061,7 +3072,7 @@ document.addEventListener('dragstart', e => { if (e.target.closest?.('img, canva
   window.addEventListener('focus', off); window.addEventListener('pageshow', off); })();
 applyFrameColor();   // ショップで選んだ額縁の色
 // 公開サイトでは、ブラウザやホーム画面のアプリが古い版を覚えていても、新しい版が出ていたら自動で読み込み直す
-const BUILD = '20261212145340';
+const BUILD = '20261212191130';
 (function checkUpdate(){
   if (!/github\.io$/.test(location.hostname)) return;
   const run = () => fetch(location.pathname + '?nocache=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
