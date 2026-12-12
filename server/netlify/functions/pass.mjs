@@ -1,9 +1,9 @@
 // 近くにいる人どうしで、美術館の情報を交換する
-// 位置は「約200m四方のマス目の番号」と「約50m単位に丸めた場所」だけを受け取り、10分たったら使わない（細かい座標は受け取らない）
-// すれ違うのは、おたがいの場所が200m以内のとき
+// 位置は「約280m四方のマス目の番号」と「約20m単位に丸めた場所」だけを受け取り、10分たったら使わない（細かい座標は受け取らない）
+// すれ違うのは、おたがいの場所が270m以内のとき
 import { json, CORS, store, owns, okId } from '../lib/pass-lib.mjs';
-const TTL = 10 * 60e3, RANGE = 200;
-const rough = p => Array.isArray(p) && p.length === 2 && p.every(v => Number.isFinite(+v)) && Math.abs(+p[0]) <= 90 && Math.abs(+p[1]) <= 180 ? p.map(v => Math.round(+v / 0.0005) * 0.0005) : null;
+const TTL = 10 * 60e3, RANGE = 270;
+const rough = p => Array.isArray(p) && p.length === 2 && p.every(v => Number.isFinite(+v)) && Math.abs(+p[0]) <= 90 && Math.abs(+p[1]) <= 180 ? p.map(v => Math.round(+v / 0.0002) * 0.0002) : null;
 function dist(a, b){ const R = 6371000, r = x => x * Math.PI / 180, dla = r(b[0] - a[0]), dlo = r(b[1] - a[1]);
   const h = Math.sin(dla / 2) ** 2 + Math.cos(r(a[0])) * Math.cos(r(b[0])) * Math.sin(dlo / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); }
 const str = (s, n) => typeof s === 'string' ? s.slice(0, n) : '';
@@ -20,7 +20,7 @@ function cleanUser(u, pid){
 }
 const handler = async req => {
   if (req.method === 'OPTIONS') return new Response(null, { headers: CORS });
-  if (req.method !== 'POST') return json({ ok: true, service: 'artoro-pass', v: 3, range: RANGE });
+  if (req.method !== 'POST') return json({ ok: true, service: 'artoro-pass', v: 5, range: RANGE });
   let b; try { b = await req.json(); } catch { return json({ error: 'bad json' }, 400); }
   const pid = b.pid, m = /^(-?\d{1,7})_(-?\d{1,7})$/.exec(String(b.cell || ''));
   if (!okId(pid) || !m) return json({ error: 'bad request' }, 400);
@@ -37,7 +37,7 @@ const handler = async req => {
       if (key.endsWith('/' + pid)) continue;
       const v = await st.get(key, { type: 'json' });
       if (!v || now - v.at > TTL){ await st.delete(key); continue; }
-      if (pos && v.pos && dist(pos, v.pos) > RANGE) continue;   // 200mより遠い人とはすれ違わない
+      if (pos && v.pos && dist(pos, v.pos) > RANGE) continue;   // 270mより遠い人とはすれ違わない
       if (v.user) near.push(v.user);
     }
   }
