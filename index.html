@@ -279,6 +279,7 @@ body.shield img,body.shield canvas{filter:blur(40px)}
 .dialog .row button{height:36px;border-radius:18px;background:var(--bg2);font-weight:700;font-size:13px}
 .dialog .row .del{color:var(--coral)}
 .dialog .row .ok{color:var(--blue)}
+.modal.warnbg{z-index:300;background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none}
 .dialog.warn{width:min(330px,100%);padding:22px 20px 18px;gap:8px;text-align:left}
 .dialog.warn .wicon{font-size:34px;line-height:1;text-align:center}
 .dialog.warn h2{font-size:17px;text-align:center;color:#E60012}
@@ -2479,17 +2480,18 @@ function showSplash(){
     tm = setTimeout(loop, 2000); };
   el.addEventListener('pointerdown', () => { if (el.classList.contains('p5') && !started) idle(); });
   el.querySelector('.sp-mid').addEventListener('click', () => { if (el.classList.contains('p5') && !started) logoPlay(); });
-  el.querySelector('.sp-start').addEventListener('click', e => { e.stopPropagation(); if (started) return; started = true; el.classList.add('out'); Sound.unlock(); Sound.bgm(bgmName()); setTimeout(() => { el.remove(); showWarning(); }, 600); });
+  el.querySelector('.sp-start').addEventListener('click', e => { e.stopPropagation(); if (started) return; started = true; el.classList.add('out'); Sound.unlock(); Sound.bgm(bgmName()); setTimeout(() => el.remove(), 600); });
 }
-// 起動するたびに出す注意。背景をタップしても閉じない（ボタンで閉じる）
-function showWarning(){
+// 起動するたびに、虹色のロゴより前に出す注意。背景をタップしても閉じない（ボタンで閉じると、ロゴの演出がはじまる）
+function showWarning(then){
   $('#fx').innerHTML = `<div class="modal warnbg"><div class="dialog warn" role="alertdialog" aria-modal="true" aria-labelledby="warnT" aria-describedby="warnD">
     <div class="wicon" aria-hidden="true">⚠️</div><h2 id="warnT">ご注意ください</h2>
     <div id="warnD"><p>このアプリに掲載されている作品は、すべて作家さん本人のものです。</p>
     <p><b>作品を無断でダウンロード・保存・転載すること、AIなどに学習させることは固く禁止します。</b></p>
     <p>違反が確認された場合は、こちらから端末を特定し、直接注意・勧告を行うことがあります。</p></div>
-    <button class="wok" data-act="modalCancel">同意してはじめる</button></div></div>`;
-  $('#fx .wok').focus();
+    <button class="wok" type="button">同意してはじめる</button></div></div>`;
+  const ok = $('#fx .wok'); ok.focus();
+  ok.addEventListener('click', e => { e.stopPropagation(); then?.(); closeFx(); }, { once:true });
 }
 // 作品を守る：長押しメニュー・右クリック・ドラッグでの画像の保存を止める
 document.addEventListener('contextmenu', e => { if (e.target.closest('img, canvas, .dimg, .zview, .frame')) e.preventDefault(); });
@@ -2501,7 +2503,7 @@ document.addEventListener('dragstart', e => { if (e.target.closest?.('img, canva
   window.addEventListener('focus', off); window.addEventListener('pageshow', off); })();
 applyFrameColor();   // ショップで選んだ額縁の色
 // 公開サイトでは、ブラウザやホーム画面のアプリが古い版を覚えていても、新しい版が出ていたら自動で読み込み直す
-const BUILD = '20261212052216';
+const BUILD = '20261212053610';
 (function checkUpdate(){
   if (!/github\.io$/.test(location.hostname)) return;
   const run = () => fetch(location.pathname + '?nocache=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
@@ -2511,7 +2513,7 @@ const BUILD = '20261212052216';
   }).catch(() => {});
   run(); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') run(); });
 })();
-showSplash();
+showWarning(showSplash);
 </script>
 
 </body>
