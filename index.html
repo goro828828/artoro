@@ -408,21 +408,21 @@ body.shield img,body.shield canvas{filter:blur(40px)}
 .demo .linkbtn{white-space:nowrap;padding:8px 12px}
 /* 誰ともすれ違っていないとき：文字は画面の真ん中、ボタンはタブバーのすぐ上 */
 .home.isempty{display:flex;flex-direction:column;min-height:100dvh}
-.orbit{width:min(300px,78vw);height:auto;overflow:visible;margin-bottom:4px}
-.orbit path.ot1,.orbit path.ot2,.orbit path.ot3{fill:none;stroke-linecap:round;animation:orbMove 3.6s linear infinite,orbCol 9s linear infinite}
-.orbit .ot1{stroke-width:1.2;stroke-dasharray:40 60;opacity:.35}
-.orbit .ot2{stroke-width:2.4;stroke-dasharray:24 76;opacity:.7;animation-name:orbMove2,orbCol}
-.orbit .ot3{stroke-width:3.6;stroke-dasharray:10 90;animation-name:orbMove3,orbCol;filter:drop-shadow(0 0 3px currentColor)}
-.orbit .ocomet.b path{animation-delay:-1.8s,-4.5s}
-@keyframes orbMove{from{stroke-dashoffset:30}to{stroke-dashoffset:-70}}
-@keyframes orbMove2{from{stroke-dashoffset:14}to{stroke-dashoffset:-86}}
-@keyframes orbMove3{from{stroke-dashoffset:0}to{stroke-dashoffset:-100}}
+.orbit{position:relative;width:min(300px,78vw);aspect-ratio:300/132;margin-bottom:4px;perspective:700px}
+.orbit .orbstars{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.orbit .orb3d{position:absolute;left:50%;top:50%;width:64%;aspect-ratio:1;margin:-32% 0 0 -32%;transform-style:preserve-3d;animation:orbWobble 2.6s linear infinite}
+.orbit .orb3d svg{width:100%;height:100%;overflow:visible}
+@keyframes orbWobble{from{transform:rotateX(64deg) rotateZ(0deg) rotateX(20deg) rotateZ(0deg)}to{transform:rotateX(64deg) rotateZ(360deg) rotateX(20deg) rotateZ(-360deg)}}
+.orbit .ocomet{fill:none;stroke-linecap:round;animation:orbCol 9s linear infinite;filter:drop-shadow(0 0 2.5px currentColor)}
+.orbit .ocomet path{animation:orbMove 3.2s linear infinite}
+.orbit .ocomet.b{animation-delay:-4.5s}
+@keyframes orbMove{from{stroke-dashoffset:0}to{stroke-dashoffset:-100}}
 @keyframes orbCol{0%,16%{stroke:#E8583F;color:#E8583F}20%,36%{stroke:#F2C14E;color:#F2C14E}40%,56%{stroke:#B3D73F;color:#B3D73F}60%,76%{stroke:#5F98F7;color:#5F98F7}80%,96%{stroke:#8068E0;color:#8068E0}100%{stroke:#E8583F;color:#E8583F}}
 .orbit .ostar,.orbit .odot{animation:orbTw 2.4s ease-in-out infinite,orbFill 9s linear infinite}
 .orbit .s1{animation-delay:-.5s,-1.8s}.orbit .s2{animation-delay:-1s,-3.6s}.orbit .s3{animation-delay:-1.5s,-5.4s}.orbit .s4{animation-delay:-2s,-7.2s}
 @keyframes orbTw{0%,100%{transform:scale(.55);opacity:.45}50%{transform:scale(1.1);opacity:1}}
 @keyframes orbFill{0%,16%{fill:#E8583F}20%,36%{fill:#F2C14E}40%,56%{fill:#B3D73F}60%,76%{fill:#5F98F7}80%,96%{fill:#8068E0}100%{fill:#E8583F}}
-@media (prefers-reduced-motion:reduce){.orbit path,.orbit .ostar,.orbit .odot{animation-duration:0s,9s!important;animation-iteration-count:1,infinite}.orbit .ostar,.orbit .odot{transform:none}}
+@media (prefers-reduced-motion:reduce){.orbit .ocomet path,.orbit .orb3d{animation:none}.orbit .orb3d{transform:rotateX(64deg)}.orbit .ostar,.orbit .odot{animation:orbFill 9s linear infinite;transform:none}}
 .home.isempty .car-empty{flex:1;align-content:center;padding:16px}
 .home.isempty .demo{padding-top:0;margin-bottom:6px}
 .home.pad-nav{padding-bottom:calc(var(--nav-h) + env(safe-area-inset-bottom,0px) + 8px)}
@@ -1456,12 +1456,17 @@ const userBio = a => a.rid ? (S.remote?.[a.rid]?.bio || '') : DEMO_BIOS[hash(a.h
 const userLink = a => { const r = !a.rid && REAL_BY[a.handle]; if (r?.link) return r.link; const u = a.rid && S.remote?.[a.rid]?.link; return u && okLink(u) ? { url: u, label: linkLabel(u) } : null; };
 // 誰ともすれ違っていないときの飾り：楕円の軌道を2つの流れ星がまわり、まわりながらメインの5色に変わっていく（Figma「誰ともすれ違っていないとき」）
 function orbitSVG(){
-  const d = 'M150 55 m-132 0 a132 30 0 1 0 264 0 a132 30 0 1 0 -264 0';
-  const comet = (k) => `<g class="ocomet ${k}"><path class="ot1" d="${d}" pathLength="100"/><path class="ot2" d="${d}" pathLength="100"/><path class="ot3" d="${d}" pathLength="100"/></g>`;
+  // 輪：円。床に落としたコインが最後にくるくる揺れるように、傾いたまま傾く向きが回っていく（CSSの .orb3d）
+  const d = 'M100 12a88 88 0 1 0 0.01 0Z';
+  // 1本の流れ星：長さのちがう線を中心をそろえて重ね、両端は細く・まんなかは太く、なめらかに太さが変わるようにする
+  const LMAX = 24, WMAX = 4.6, N = 14, T = 3.2;   // T：流れ星が1周する秒数
+  const layers = base => Array.from({ length: N }, (_, i) => { const w = WMAX * (i + 1) / N, a = Math.asin(w / WMAX * .985) / Math.PI, L = LMAX * (1 - 2 * a), sft = (LMAX - L) / 2;
+    return `<path d="${d}" pathLength="100" stroke-width="${w.toFixed(2)}" stroke-dasharray="${L.toFixed(2)} ${(100 - L).toFixed(2)}" style="animation-delay:${(base - sft * T / 100).toFixed(3)}s"/>`; }).join('');   // 短い線ほど少し先から始めて、中心をそろえる
+  const comet = (k, base) => `<g class="ocomet ${k}">${layers(base)}</g>`;
   const star = (x, y, r, i) => `<path class="ostar s${i}" d="M${x} ${y - r}Q${x} ${y} ${x + r} ${y}Q${x} ${y} ${x} ${y + r}Q${x} ${y} ${x - r} ${y}Q${x} ${y} ${x} ${y - r}Z" style="transform-origin:${x}px ${y}px"/>`;
   const dot = (x, y, i) => `<circle class="odot s${i}" cx="${x}" cy="${y}" r="2.2"/>`;
-  return `<svg class="orbit" viewBox="0 0 300 110" aria-hidden="true"><g transform="rotate(-9 150 55)">${comet('a')}${comet('b')}</g>
-    ${star(58, 30, 9, 0)}${star(266, 14, 8, 1)}${star(238, 82, 11, 2)}${star(102, 92, 6, 3)}${dot(40, 62, 4)}${dot(222, 24, 0)}${dot(282, 46, 3)}${dot(210, 96, 1)}</svg>`;
+  return `<div class="orbit" aria-hidden="true"><div class="orb3d"><svg viewBox="0 0 200 200">${comet('a', 0)}${comet('b', -T / 2)}</svg></div>
+    <svg class="orbstars" viewBox="0 0 300 132">${star(40, 22, 9, 0)}${star(262, 18, 8, 1)}${star(258, 112, 11, 2)}${star(62, 116, 6, 3)}${dot(18, 66, 4)}${dot(150, 8, 0)}${dot(284, 70, 3)}${dot(150, 126, 1)}</svg></div>`;
 }
 const meAv = () => S.me.avatarImg || art(S.me.avatarSeed, 0, [1,1], 140);   // 自分で選んだ画像があればそれ、なければ自動で描いたアイコン
 const artistAv = a => { const u = a.rid && S.remote?.[a.rid], r = !a.rid && REAL_BY[a.handle]; if (r && r.icon) return `img/works/${r.dir}/${r.icon}?v=2`;
@@ -3003,7 +3008,7 @@ document.addEventListener('dragstart', e => { if (e.target.closest?.('img, canva
   window.addEventListener('focus', off); window.addEventListener('pageshow', off); })();
 applyFrameColor();   // ショップで選んだ額縁の色
 // 公開サイトでは、ブラウザやホーム画面のアプリが古い版を覚えていても、新しい版が出ていたら自動で読み込み直す
-const BUILD = '20261212112153';
+const BUILD = '20261212112913';
 (function checkUpdate(){
   if (!/github\.io$/.test(location.hostname)) return;
   const run = () => fetch(location.pathname + '?nocache=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
