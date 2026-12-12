@@ -390,7 +390,7 @@ body.shield img,body.shield canvas{filter:blur(40px)}
 .home.isempty .demo{padding-top:0;margin-bottom:6px}
 .home.pad-nav{padding-bottom:calc(var(--nav-h) + env(safe-area-inset-bottom,0px) + 8px)}
 @media (max-height:760px){ .home .car{padding-top:12px;padding-bottom:10px} .home .demo{padding-top:8px} .home .hsub{padding-top:2px} }
-.linkbtn.live{color:var(--blue)}
+.linkbtn.live{color:#D8432B;background:#FFEDE8}
 .linkbtn.live svg{width:14px;height:14px}
 .linkbtn.live.on{color:#2E8B3E;background:#E8F6E5}
 .linkbtn .ldot{width:8px;height:8px;border-radius:50%;background:#3DBB4F;box-shadow:0 0 0 0 rgba(61,187,79,.6);animation:ldot 1.6s infinite}
@@ -2852,7 +2852,7 @@ document.addEventListener('dragstart', e => { if (e.target.closest?.('img, canva
   window.addEventListener('focus', off); window.addEventListener('pageshow', off); })();
 applyFrameColor();   // ショップで選んだ額縁の色
 // 公開サイトでは、ブラウザやホーム画面のアプリが古い版を覚えていても、新しい版が出ていたら自動で読み込み直す
-const BUILD = '20261212101228';
+const BUILD = '20261212101548';
 (function checkUpdate(){
   if (!/github\.io$/.test(location.hostname)) return;
   const run = () => fetch(location.pathname + '?nocache=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
