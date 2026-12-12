@@ -619,6 +619,13 @@ const Sound = (() => {
     g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
     src.loop = true; src.connect(fl); fl.connect(g); g.connect(dest); src.start(t, Math.random() * .5); src.stop(t + dur + .05);
   }
+  // だんだん大きくなるノイズ（逆再生シンバルのような「シャーッ」）と、きらめきの粒
+  function rise(dest, t, dur, vol, type, f, f2, q = 1){ const src = ctx.createBufferSource(), fl = ctx.createBiquadFilter(), g = ctx.createGain(); src.buffer = noiseBuf; src.loop = true;
+    fl.type = type; fl.Q.value = q; fl.frequency.setValueAtTime(f, t); fl.frequency.exponentialRampToValueAtTime(f2, t + dur);
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + dur); g.gain.linearRampToValueAtTime(0, t + dur + .04);
+    src.connect(fl); fl.connect(g); g.connect(dest); src.start(t, Math.random() * .5); src.stop(t + dur + .1); }
+  function dust(t0, t1, n, lo, hi, vol, falling){ for (let i = 0; i < n; i++){ const k = i / n, t = t0 + (t1 - t0) * k, m = falling ? hi - (hi - lo) * k + Math.random() * 5 : lo + Math.random() * (hi - lo), d = .12 + Math.random() * .18;
+    tone(wet, { f: mtof(Math.round(m)), t, dur: d, vol: vol * (.5 + Math.random() * .5), a: .002, dec: d }); } }
   const pluck = (d, m, t, len, vol = .05, type = 'triangle') => tone(d, { f: mtof(m), t, dur: len, type, vol, a: .004, dec: len });
   const bell = (d, m, t, len, vol = .05) => { tone(d, { f: mtof(m), t, dur: len, vol, a: .002, dec: len }); tone(d, { f: mtof(m) * 2.01, t, dur: len * .5, vol: vol * .35, a: .002, dec: len * .4 }); };
   const pad = (d, ms, t, len, vol = .02) => ms.forEach(m => [-7, 7].forEach(dt => tone(d, { f: mtof(m), t, dur: len, type: 'sawtooth', vol, a: len * .3, dec: len, detune: dt, filter: 900 })));
@@ -929,6 +936,19 @@ const Sound = (() => {
     // 起動：5色の風車が半回転して広がり、逆回転で縮む（0.9秒＋1.0秒）。「ふぉぉん…しゅるる」と、広がりで高く、縮みで低く
     whoosh:  t => noise(seBus, { t, dur: .5, vol: .12, type: 'bandpass', f: 250, f2: 3000, q: 1.5 }),
     rush:    t => { [0,4,7,12,16,19].forEach((k, n) => tone(seBus, { f: mtof(72 + k), t: t + n * .05, dur: .2, type: 'triangle', vol: .07, a: .003, dec: .2 })); noise(seBus, { t, dur: .7, vol: .1, type: 'bandpass', f: 300, f2: 5000 }); },
+    // 起動の虹の風車（候補A）：キラキラの「シャーッ」がふくらむ → 広がりきった瞬間(0.88秒)にベルの和音「ポーン」と低い「ドゥン」 → きらめきが吸い込まれる
+    splashA: t => { rise(seBus, t, .86, .16, 'highpass', 1800, 7000, .7); rise(wet, t, .86, .05, 'highpass', 1800, 7000, .7); rise(seBus, t, .86, .07, 'bandpass', 400, 2600, 1.2);
+      dust(t + .15, t + .86, 16, 88, 103, .03); const h = t + .88;
+      [72, 76, 79, 84, 88].forEach(m => { tone(wet, { f: mtof(m), t: h, dur: 1.4, vol: .05, a: .004, dec: 1.4 }); tone(wet, { f: mtof(m) * 3, t: h, dur: .5, vol: .008, a: .002, dec: .5 }); });
+      tone(seBus, { f: 110, t: h, dur: .5, glide: 48, vol: .32, a: .004, dec: .5 });
+      noise(wet, { t: h, dur: .25, vol: .05, type: 'highpass', f: 6000 }); noise(seBus, { t: h + .15, dur: .85, vol: .06, type: 'bandpass', f: 5000, f2: 600, q: 1.5 });
+      dust(h + .1, h + 1.0, 12, 84, 101, .02, true); },
+    // 起動の虹の風車（候補B）：鉄琴とハープが2オクターブ駆け上がる → キラキラが舞い落ちる
+    splashB: t => { const sc = [72, 74, 76, 79, 81, 84, 86, 88, 91, 93, 96];
+      sc.forEach((m, i) => { const tt = t + i * .075; tone(wet, { f: mtof(m), t: tt, dur: .55, vol: .055, a: .002, dec: .55 }); tone(wet, { f: mtof(m - 12), t: tt, dur: .35, type: 'triangle', vol: .03, a: .004, dec: .35 }); });
+      rise(wet, t, .8, .05, 'highpass', 4000, 9000, 1);
+      tone(wet, { f: mtof(96), t: t + .86, dur: 1.2, vol: .05, a: .005, dec: 1.2 }); tone(wet, { f: mtof(103), t: t + .86, dur: 1, vol: .03, a: .005, dec: 1 });
+      dust(t + .95, t + 1.85, 18, 86, 105, .028, true); },
     // ガチャの虹：今どきのガチャ演出の定番の組み立て（溜め → 当たり → 余韻）
     //  ①逆再生シンバル風のシャーッという盛り上がり ②鉄琴が2オクターブ駆け上がるキラキラ ③細かいきらめきの粒がだんだん増える
     //  ④帯が画面を埋めた瞬間（0.62秒）に明るいチャイムの和音＋ふわっとした低音 ⑤きらめきの余韻と、右上へ抜ける風
@@ -2480,8 +2500,8 @@ function showSplash(){
   next();   // ロード画面はなし。開いたらすぐ5色の風車から
   // オープニングの音。注意の「同意してはじめる」をタップしたので、ここから音が出せる（動きに合わせて鳴らす）
   if (!reduced){ Sound.unlock();
-    Sound.se('whoosh', .02);                                                  // 風車が広がる
-    Sound.se('rush', .3);                                                     // 集まる
+    if (window.__splashSE) Sound.se(window.__splashSE, .25);                   // 新しい音の候補（splashA / splashB）を試すとき。風車が広がって（0.9秒）縮む（1.0秒）
+    else { Sound.se('whoosh', .02); Sound.se('rush', .3); }                   // 今の音：風車が広がる → 集まる
     [0, 1, 2, 3, 4].forEach(k => Sound.se('poko', 2.2 + k * .08, k));         // ロゴの5色の帯が出る
     [...'ARTORO'].forEach((_, i) => Sound.se('poko', 3.15 + .12 + i * .13, i + 2));   // 文字がひとつずつ跳ねる
     Sound.se('sparkle', 4.35); }                                              // 「タップしてはじめる」
@@ -2516,7 +2536,7 @@ document.addEventListener('dragstart', e => { if (e.target.closest?.('img, canva
   window.addEventListener('focus', off); window.addEventListener('pageshow', off); })();
 applyFrameColor();   // ショップで選んだ額縁の色
 // 公開サイトでは、ブラウザやホーム画面のアプリが古い版を覚えていても、新しい版が出ていたら自動で読み込み直す
-const BUILD = '20261212055713';
+const BUILD = '20261212061433';
 (function checkUpdate(){
   if (!/github\.io$/.test(location.hostname)) return;
   const run = () => fetch(location.pathname + '?nocache=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
