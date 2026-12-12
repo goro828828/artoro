@@ -380,6 +380,7 @@ body.shield img,body.shield canvas{filter:blur(40px)}
 .home.isempty{display:flex;flex-direction:column;min-height:100dvh}
 .home.isempty .car-empty{flex:1;align-content:center;padding:16px}
 .home.isempty .demo{padding-top:0;margin-bottom:-8px}
+@media (max-height:760px){ .home .car{padding-top:12px;padding-bottom:10px} .home .demo{padding-top:8px} .home .hsub{padding-top:2px} }
 .linkbtn.live{color:var(--blue)}
 .linkbtn.live svg{width:14px;height:14px}
 .linkbtn.live.on{color:#2E8B3E;background:#E8F6E5}
@@ -1719,7 +1720,16 @@ function zoomOutMap(){
 }
 
 /* ---------- carousel ---------- */
+// 画面の高さが足りないとき（Safariの下のバーが出ているときなど）は、作品の額を小さくして、作品・説明・ボタンが1画面に収まるようにする
+function fitHome(){
+  const car = $('#car'), home = car?.closest('.home'); if (!car) return; car.style.removeProperty('--iw');
+  const H = Math.min(innerHeight, window.visualViewport?.height || innerHeight), over = home.scrollHeight - H;
+  if (over <= 0) return;
+  const iw = parseFloat(getComputedStyle(car.querySelector('.car-item')).flexBasis) || 272, fh = car.offsetHeight - 30;
+  const k = Math.max(.5, (fh - over - 6) / fh); car.style.setProperty('--iw', Math.round(iw * k) + 'px');
+}
 function bindCarousel(){
+  fitHome();
   const car = $('#car'); if (!car) return; const items = [...car.children]; const { list, today } = homeItems();
   const update = () => {
     const mid = car.scrollLeft + car.clientWidth / 2; let best = 0, bd = 1e9;
@@ -2772,7 +2782,7 @@ document.addEventListener('dragstart', e => { if (e.target.closest?.('img, canva
   window.addEventListener('focus', off); window.addEventListener('pageshow', off); })();
 applyFrameColor();   // ショップで選んだ額縁の色
 // 公開サイトでは、ブラウザやホーム画面のアプリが古い版を覚えていても、新しい版が出ていたら自動で読み込み直す
-const BUILD = '20261212074410';
+const BUILD = '20261212074716';
 (function checkUpdate(){
   if (!/github\.io$/.test(location.hostname)) return;
   const run = () => fetch(location.pathname + '?nocache=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
