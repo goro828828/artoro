@@ -1156,7 +1156,7 @@ const REAL_ARTISTS = [
     ['05.jpg','球体',['デッサン'],[1100,1100]], ['06.jpg','霧吹き',['デッサン'],[772,1100]],
     ['07.jpg','グラスとスプーン',['デッサン'],[1100,758]], ['08.jpg','牛骨と石膏像',['油彩画'],[1100,890]] ] },
   // チャーリーさん（アカウント名は仮）。other フォルダの作品はタイトルなし（勝手につけない。画面では「無題」と出す）
-  { name:'チャーリー', handle:'charlie', dir:'charlie', works:[
+  { name:'チャーリー', handle:'charlie', dir:'charlie', icon:'icon.jpg', works:[
     ['04.jpg','Miroirs',['イラスト','オリジナル'],[778,1100]], ['01.jpg','青春無色',['デジタルアート','イラスト'],[1100,1100]],
     ['02.jpg','道化師の朝の歌',['デッサン','イラスト'],[765,1100]], ['03.jpg','蛾',['デッサン','イラスト'],[765,1100]],
     ['05.jpg','ロマス',['イラスト','キャラクター'],[734,1100]], ['06.jpg','丑三つ時',['版画'],[783,1100]],
@@ -3061,7 +3061,7 @@ document.addEventListener('dragstart', e => { if (e.target.closest?.('img, canva
   window.addEventListener('focus', off); window.addEventListener('pageshow', off); })();
 applyFrameColor();   // ショップで選んだ額縁の色
 // 公開サイトでは、ブラウザやホーム画面のアプリが古い版を覚えていても、新しい版が出ていたら自動で読み込み直す
-const BUILD = '20261212143109';
+const BUILD = '20261212145340';
 (function checkUpdate(){
   if (!/github\.io$/.test(location.hostname)) return;
   const run = () => fetch(location.pathname + '?nocache=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
