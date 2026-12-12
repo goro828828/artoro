@@ -279,6 +279,7 @@ body.shield img,body.shield canvas{filter:blur(40px)}
 .uworks{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;width:100%;max-width:340px;margin:8px 0 10px}
 .uworks button{aspect-ratio:1;border-radius:10px;overflow:hidden;background:var(--bg2)}
 .uworks img{width:100%;height:100%;object-fit:cover;display:block}
+.ubio{margin:2px 0 4px;font-size:13px;color:#444;white-space:pre-wrap;max-width:320px}
 .ucredit{font-size:10.5px;color:var(--muted);margin:6px 0 0}
 .wall-owner .olink{margin-left:auto;max-width:52%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;font-weight:700;color:var(--blue,#4CA0FF);background:#EEF5FF;border-radius:999px;padding:6px 12px;text-decoration:none}
 .wall-owner span{font-size:11px;color:var(--muted);display:block;line-height:1.2}
@@ -440,6 +441,7 @@ body.shield img,body.shield canvas{filter:blur(40px)}
 .prof .nm b{font-family:var(--f-latin);font-size:18px;font-weight:700;display:inline-flex;align-items:center;gap:5px}
 .prof .nm b svg{width:16px;height:16px;color:var(--lime)}
 .prof .nm span{display:block;font-size:11px;color:var(--muted)}
+.mylink{display:inline-block;margin:8px 0 0 64px;max-width:calc(100% - 64px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;font-weight:700;color:var(--blue);background:#EEF5FF;border-radius:999px;padding:5px 12px;text-decoration:none}
 .editbtn{height:30px;padding:0 14px;border-radius:15px;border:1px solid var(--line);font-size:11.5px;font-weight:700;display:inline-flex;align-items:center;gap:5px;box-shadow:0 2px 6px rgba(0,0,0,.05);white-space:nowrap}
 .editbtn svg{width:13px;height:13px}
 .ptabs{display:grid;grid-template-columns:1fr 1fr;margin-top:16px;border-bottom:1px solid var(--line);margin-inline:calc(-1 * max(16px,env(safe-area-inset-left,0px))) calc(-1 * max(16px,env(safe-area-inset-right,0px)))}
@@ -1420,6 +1422,15 @@ const placeLabel = p => S.settings.location === 'off' ? 'すれ違い' : p.name;
 const thumbWork = () => S.myWorks.find(w => w.id === S.thumbId);
 const albumWorks = al => al.workIds.map(id => S.myWorks.find(w => w.id === id)).filter(Boolean);
 const thumbAlbum = () => passAlbum();
+const okLink = u => typeof u === 'string' && u.length <= 200 && /^https?:\/\/[^\s/$.?#][^\s<>"']*$/i.test(u);
+// リンクの見出し：「https://」「www.」と、うしろの追跡用の文字（?や#から先）を取って短く
+const linkLabel = u => { const t = u.replace(/^https?:\/\//i, '').replace(/^www\./i, '').replace(/[?#].*$/, '').replace(/\/+$/, ''); return t.length > 32 ? t.slice(0, 31) + '…' : t; };
+// デモの人の自己紹介（あたりさわりのないあいさつ）
+const DEMO_BIOS = ['こんにちは！絵を描くのが好きです。', 'よろしくお願いします。', 'はじめまして。のんびり描いています。', 'こんにちは。気に入った作品があればうれしいです。',
+  'よろしくお願いします！すれ違えてうれしいです。', '好きなものを好きなように描いています。', 'はじめまして、よろしくお願いします。', 'こんにちは。美術館をのぞいてもらえるとうれしいです。',
+  'ゆっくり作品を増やしていきます。よろしくお願いします。', 'こんにちは！今日もいい一日になりますように。', '見てくださってありがとうございます。', 'よろしくお願いします。気軽にどうぞ。'];
+const userBio = a => a.rid ? (S.remote?.[a.rid]?.bio || '') : DEMO_BIOS[hash(a.handle) % DEMO_BIOS.length];
+const userLink = a => { const r = REAL_BY[a.handle]; if (r?.link) return r.link; const u = a.rid && S.remote?.[a.rid]?.link; return u && okLink(u) ? { url: u, label: linkLabel(u) } : null; };
 const meAv = () => S.me.avatarImg || art(S.me.avatarSeed, 0, [1,1], 140);   // 自分で選んだ画像があればそれ、なければ自動で描いたアイコン
 const artistAv = a => { const r = REAL_BY[a.handle]; if (r && r.icon) return `img/works/${r.dir}/${r.icon}?v=2`;
   const u = a.rid && S.remote?.[a.rid]; if (u?.av) return `${LIVE_API}/api/img?k=${encodeURIComponent(u.av)}`;   // すれ違った人が自分で選んだアイコン
@@ -1993,7 +2004,7 @@ function viewMe(){
   return `<div class="app pad-nav">
     <header class="chead wrap"><button class="iconbtn l" data-act="shop" aria-label="ショップ">${I.bag}</button><div class="t brand">ARTORO</div><button class="iconbtn r" data-act="notifs" aria-label="お知らせ">${I.bell}${unread ? '<span class="dot"></span>' : ''}</button></header>
     <div class="wrap">
-      <div class="prof"><img class="av" src="${meAv()}" alt=""><div class="nm"><b>${esc(S.me.name)}${I.shield}</b><span>@${esc(S.me.handle)}${S.me.private ? '・非公開' : ''}</span></div><button class="editbtn" data-act="editProfile">${I.pen}編集</button></div>
+      <div class="prof"><img class="av" src="${meAv()}" alt=""><div class="nm"><b>${esc(S.me.name)}${I.shield}</b><span>@${esc(S.me.handle)}${S.me.private ? '・非公開' : ''}</span></div><button class="editbtn" data-act="editProfile">${I.pen}編集</button></div>${S.me.link && okLink(S.me.link) ? `<a class="mylink" href="${esc(S.me.link)}" target="_blank" rel="noopener">${I.link || ''}${esc(linkLabel(S.me.link))}</a>` : ''}
       <div class="ptabs" role="tablist"><button role="tab" aria-selected="${UI.ptab === 'mine'}" data-ptab="mine">マイ美術館</button><button role="tab" aria-selected="${UI.ptab === 'others'}" data-ptab="others">他人の作品</button></div>
       ${body}
     </div></div>
@@ -2042,7 +2053,7 @@ function pageMuseum(P){
     owned.filter(o => !works.some(x => x.c === o)).forEach(o => works.unshift({ w:o.work, c:o }));
     const ti = works.findIndex(x => x.thumb); if (ti > 0) works.unshift(...works.splice(ti, 1));   // サムネは必ず上段の左上（並びの先頭）
     title = `${a.name}の美術館`;
-    ownerHTML = `<div class="wall-owner"><img src="${artistAv(a)}" alt="${esc(a.name)}のプロフィール" role="button" tabindex="0" data-act="openUser"><div><b>${esc(a.name)}</b><span>@${esc(shownHandle(a))}・${works.length}作品</span></div>${REAL_BY[a.handle]?.link ? `<a class="olink" href="${esc(REAL_BY[a.handle].link.url)}" target="_blank" rel="noopener">${esc(REAL_BY[a.handle].link.label)}</a>` : ''}</div>${pickHTML}`;
+    ownerHTML = `<div class="wall-owner"><img src="${artistAv(a)}" alt="${esc(a.name)}のプロフィール" role="button" tabindex="0" data-act="openUser"><div><b>${esc(a.name)}</b><span>@${esc(shownHandle(a))}・${works.length}作品</span></div>${userLink(a) ? `<a class="olink" href="${esc(userLink(a).url)}" target="_blank" rel="noopener">${esc(userLink(a).label)}</a>` : ''}</div>${pickHTML}`;
   } else if (P.kind === 'mine'){ const al = S.albums.find(a => a.id === P.albumId) || S.albums[0]; P.albumId = al.id; pinThumb(al); works = albumWorks(al).map(w => ({ w, mine:true })); title = al.name; P._thumb = al.thumbId; P._al = al; }
   else if (P.kind === 'place'){ works = coll().filter(c => c.source === 'pass' && c.place.name === P.place).map(c => ({ w:c.work, c })); title = P.place; }
   else { works = coll().filter(c => c.source === P.src && (UI.pfilter === 'all' || c.work.tags.includes(UI.pfilter))).map(c => ({ w:c.work, c })); title = '他人の作品'; }
@@ -2163,14 +2174,15 @@ function pageForm(P){
 }
 // ユーザーの詳細（アイコンをタップしたとき）
 function pageUser(P){
-  const a = P.artist, r = REAL_BY[a.handle], ws = museumOf(a), got = coll().filter(c => c.work.artist.handle === a.handle);
+  const a = P.artist, lk = userLink(a), ws = museumOf(a), got = coll().filter(c => c.work.artist.handle === a.handle);
   const met = (S.encounters || []).filter(e => e.work.artist.handle === a.handle).sort((x, y) => y.at - x.at), last = met[0];
   const where = last ? (S.settings.location === 'off' || !last.place?.name ? jdate(last.at) : `${jdate(last.at)}・${esc(last.place.name)}`) : '';
   const st = (n, l) => `<div><b>${n}</b><span>${l}</span></div>`;
   return shell(a.name, `<div class="uprof">
     <img class="uav" src="${artistAv(a)}" alt="">
     <h2>${esc(a.name)}</h2><span class="uh">@${esc(shownHandle(a))}${a.rid ? '・実際にすれ違った人' : ''}</span>
-    ${r?.link ? `<a class="olink" href="${esc(r.link.url)}" target="_blank" rel="noopener">${esc(r.link.label)}</a>` : ''}
+    ${userBio(a) ? `<p class="ubio">${esc(userBio(a))}</p>` : ''}
+    ${lk ? `<a class="olink" href="${esc(lk.url)}" target="_blank" rel="noopener">${esc(lk.label)}</a>` : ''}
     <div class="ustats">${st(ws.length, '作品')}${st(got.length, 'もらった作品')}${st(met.length, 'すれ違い')}</div>
     ${last ? `<p class="ulast">${I.pin}最後のすれ違い：${where}</p>` : ''}
     <div class="uworks">${ws.slice(0, 6).map(w => `<button data-act="userMuseum" aria-label="${esc(w.title)}"><img src="${esc(src(w))}" alt=""></button>`).join('')}</div>
@@ -2215,6 +2227,7 @@ function pageSettings(P){
         <div><label class="flabel" for="pname">名前</label><input class="inp" id="pname" maxlength="20" value="${esc(m.name)}"></div>
         <div><label class="flabel" for="phandle">ユーザーネーム（半角英数字・ピリオド・アンダーバー）</label><input class="inp" id="phandle" maxlength="24" value="${esc(m.handle)}" autocapitalize="off"></div>
         <div><label class="flabel" for="pbio">自己紹介</label><textarea class="inp" id="pbio" maxlength="150" rows="3">${esc(m.bio)}</textarea></div>
+        <div><label class="flabel" for="plink">リンク（SNSやサイトなど）</label><input class="inp" id="plink" type="url" inputmode="url" maxlength="200" placeholder="https://" value="${esc(m.link || '')}" autocapitalize="off" autocomplete="off"></div>
         <p class="err" id="perr" hidden></p><div class="done" style="padding-top:4px"><button class="pbtn red" type="submit">保存する</button></div></form>`); }
   return '';
 }
@@ -2495,7 +2508,7 @@ async function liveTick(){
   try {
     const ws = liveShared(); let user = null;
     if (ws.length){ await liveUpload(ws).catch(() => {}); const up = ws.filter(w => S.live.up[liveWid(w)]);
-      if (up.length) user = { name: S.me.name, handle: S.me.handle, avatarSeed: S.me.avatarSeed, av: await liveAvatar().catch(() => null), works: up.map(w => ({ id: liveWid(w), title: w.title, desc: w.desc || '', tags: w.tags, aspect: w.aspect, k: S.live.pid + '/' + liveWid(w) })) }; }
+      if (up.length) user = { name: S.me.name, handle: S.me.handle, bio: S.me.bio || '', link: S.me.link || '', avatarSeed: S.me.avatarSeed, av: await liveAvatar().catch(() => null), works: up.map(w => ({ id: liveWid(w), title: w.title, desc: w.desc || '', tags: w.tags, aspect: w.aspect, k: S.live.pid + '/' + liveWid(w) })) }; }
     const r = await fetch(`${LIVE_API}/api/pass`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ pid: S.live.pid, sec: S.live.sec, cell: liveCell(LV.pos.lat, LV.pos.lng), pos: liveRough(LV.pos.lat, LV.pos.lng), user }) });
     if (!r.ok) throw new Error(r.status); const j = await r.json(); LV.warned = false; liveReceive(j.near || []);
   } catch { if (!LV.warned){ LV.warned = true; toast('すれ違いのサーバーにつながりませんでした。通信状態を確かめてください'); } }
@@ -2507,10 +2520,10 @@ function remoteMuseum(a){ const r = S.remote?.[a.rid]; if (!r) return (S.encount
 function liveReceive(near){
   const s = S.settings, t = todayKey(); rollDay(); const got = [];
   for (const u of near){
-    if (u?.pid && S.remote[u.pid]) Object.assign(S.remote[u.pid], { avatarSeed: u.avatarSeed, av: u.av || null });   // アイコンを変えた人は新しいアイコンに
+    if (u?.pid && S.remote[u.pid]) Object.assign(S.remote[u.pid], { avatarSeed: u.avatarSeed, av: u.av || null, bio: u.bio || '', link: u.link || '' });   // アイコンを変えた人は新しいアイコンに
     if (!u?.pid || !u.works?.length || isBlocked(u.handle) || S.live.met[u.pid] === t) continue;
     if (S.passLog.count >= s.dailyLimit){ toast(`今日は上限の${s.dailyLimit}人に達しました。上限は設定で変えられます。`); break; }
-    S.remote[u.pid] = { name: u.name, handle: u.handle, avatarSeed: u.avatarSeed, av: u.av || null, works: u.works, at: Date.now() };
+    S.remote[u.pid] = { name: u.name, handle: u.handle, bio: u.bio || '', link: u.link || '', avatarSeed: u.avatarSeed, av: u.av || null, works: u.works, at: Date.now() };
     const artist = { name: u.name, handle: u.handle, rid: u.pid }, ws = museumOf(artist);
     if (s.receiveTags.length && !ws[0].tags.some(x => s.receiveTags.includes(x))) continue;
     const e = { id: uid(), source: 'pass', live: true, place: { key: 'live', name: LV.name || '現在地の近く', lat: +LV.pos.lat.toFixed(4), lng: +LV.pos.lng.toFixed(4) }, at: Date.now(), work: ws[0], pickedId: null };
@@ -2728,8 +2741,8 @@ document.addEventListener('click', e => {
       if (P.type === 'form'){ S.myWorks = S.myWorks.filter(w => w.id !== P.id); S.albums.forEach(a => { a.workIds = a.workIds.filter(x => x !== P.id); if (a.thumbId === P.id) a.thumbId = a.workIds[0] || null; pinThumb(a); }); syncThumb(); toast('作品を削除しました'); }
       else { S.collection = S.collection.filter(c => c.id !== P.c.id); toast('コレクションから削除しました'); }
       save(); pop(); break; }
-    case 'editProfile': push({ type:'settings', page:'edit', form:{ name:S.me.name, handle:S.me.handle, bio:S.me.bio, avatarSeed:S.me.avatarSeed, avatarImg:S.me.avatarImg || null } }); break;
-    case 'shuffleAv': P.form = { name:$('#pname').value, handle:$('#phandle').value, bio:$('#pbio').value, avatarSeed: Math.floor(Math.random()*1e6), avatarImg: null }; renderPage(true); break;
+    case 'editProfile': push({ type:'settings', page:'edit', form:{ name:S.me.name, handle:S.me.handle, bio:S.me.bio, link:S.me.link || '', avatarSeed:S.me.avatarSeed, avatarImg:S.me.avatarImg || null } }); break;
+    case 'shuffleAv': P.form = { name:$('#pname').value, handle:$('#phandle').value, bio:$('#pbio').value, link:$('#plink').value, avatarSeed: Math.floor(Math.random()*1e6), avatarImg: null }; renderPage(true); break;
     case 'tPass': S.settings.passMode = !S.settings.passMode; if (!S.settings.passMode && S.live.on) liveStop(true); save(); renderPage(true); break;
     case 'tNotifyPass': S.settings.notifyPass = !S.settings.notifyPass; save(); renderPage(true); break;
     case 'tNotifyGacha': S.settings.notifyGacha = !S.settings.notifyGacha; save(); renderPage(true); break;
@@ -2802,7 +2815,7 @@ function avcDone(){
   const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, N, N);
   g.drawImage(img, (N - img.naturalWidth * k) / 2 + x * N / V, (N - img.naturalHeight * k) / 2 + y * N / V, img.naturalWidth * k, img.naturalHeight * k);
   closeFx(); const P = topPage(); if (P?.page !== 'edit') return;
-  P.form = { name:$('#pname').value, handle:$('#phandle').value, bio:$('#pbio').value, avatarSeed: P.form.avatarSeed, avatarImg: cv.toDataURL('image/jpeg', .85) }; renderPage(true);
+  P.form = { name:$('#pname').value, handle:$('#phandle').value, bio:$('#pbio').value, link:$('#plink').value, avatarSeed: P.form.avatarSeed, avatarImg: cv.toDataURL('image/jpeg', .85) }; renderPage(true);
 }
 document.addEventListener('dragover', e => { const dz = e.target.closest?.('#drop'); if (dz){ e.preventDefault(); dz.classList.add('drag'); } });
 document.addEventListener('dragleave', e => { e.target.closest?.('#drop')?.classList.remove('drag'); });
@@ -2831,9 +2844,11 @@ document.addEventListener('submit', e => {
   }
   if (e.target.id === 'profForm'){
     const name = $('#pname').value.trim(), handle = $('#phandle').value.trim(), bio = $('#pbio').value, er = $('#perr');
-    const msg = !name ? '名前を入力してください。' : !/^[A-Za-z0-9._]{3,24}$/.test(handle) ? 'ユーザーネームは半角英数字・ピリオド・アンダーバーで3〜24文字にしてください。' : '';
+    let link = $('#plink').value.trim(); if (link && !/^https?:\/\//i.test(link)) link = 'https://' + link;   // 「https://」を省いても使えるように
+    const msg = !name ? '名前を入力してください。' : !/^[A-Za-z0-9._]{3,24}$/.test(handle) ? 'ユーザーネームは半角英数字・ピリオド・アンダーバーで3〜24文字にしてください。'
+      : link && !okLink(link) ? 'リンクは「https://」から始まるURLを入力してください。' : '';
     if (msg){ er.textContent = msg; er.hidden = false; return; }
-    Object.assign(S.me, { name, handle, bio, avatarSeed: P.form.avatarSeed, avatarImg: P.form.avatarImg || null }); save(); pop(); toast('プロフィールを保存しました');
+    Object.assign(S.me, { name, handle, bio, link, avatarSeed: P.form.avatarSeed, avatarImg: P.form.avatarImg || null }); save(); pop(); toast('プロフィールを保存しました');
   }
 });
 let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (UI.tab === 'home' && !UI.pages.length) render(); }, 200); });
@@ -2933,7 +2948,7 @@ document.addEventListener('dragstart', e => { if (e.target.closest?.('img, canva
   window.addEventListener('focus', off); window.addEventListener('pageshow', off); })();
 applyFrameColor();   // ショップで選んだ額縁の色
 // 公開サイトでは、ブラウザやホーム画面のアプリが古い版を覚えていても、新しい版が出ていたら自動で読み込み直す
-const BUILD = '20261212103119';
+const BUILD = '20261212103302';
 (function checkUpdate(){
   if (!/github\.io$/.test(location.hostname)) return;
   const run = () => fetch(location.pathname + '?nocache=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {

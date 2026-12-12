@@ -16,11 +16,12 @@ function cleanUser(u, pid){
     k: str(w.k, 90),
   })).filter(w => w.k.startsWith(pid + '/'));
   if (!works.length) return null;
-  return { pid, name: str(u.name, 24) || '名前なし', handle: str(u.handle, 24).replace(/[^A-Za-z0-9._]/g, '') || 'artoro_user', avatarSeed: Math.round(+u.avatarSeed) || 0, av: /^[a-z0-9]{12,40}\/av[A-Za-z0-9]{1,30}$/.test(u.av || '') && u.av.startsWith(pid + '/') ? u.av : null, works };
+  const link = str(u.link, 200);
+  return { pid, name: str(u.name, 24) || '名前なし', bio: str(u.bio, 150), link: /^https?:\/\/[^\s<>"']+$/i.test(link) ? link : '', handle: str(u.handle, 24).replace(/[^A-Za-z0-9._]/g, '') || 'artoro_user', avatarSeed: Math.round(+u.avatarSeed) || 0, av: /^[a-z0-9]{12,40}\/av[A-Za-z0-9]{1,30}$/.test(u.av || '') && u.av.startsWith(pid + '/') ? u.av : null, works };
 }
 const handler = async req => {
   if (req.method === 'OPTIONS') return new Response(null, { headers: CORS });
-  if (req.method !== 'POST') return json({ ok: true, service: 'artoro-pass', v: 6, range: RANGE });
+  if (req.method !== 'POST') return json({ ok: true, service: 'artoro-pass', v: 7, range: RANGE });
   let b; try { b = await req.json(); } catch { return json({ error: 'bad json' }, 400); }
   const pid = b.pid, m = /^(-?\d{1,7})_(-?\d{1,7})$/.exec(String(b.cell || ''));
   if (!okId(pid) || !m) return json({ error: 'bad request' }, 400);
