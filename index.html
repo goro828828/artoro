@@ -366,7 +366,12 @@ body.shield img,body.shield canvas{filter:blur(40px)}
 .draw .txt span{font-size:12px;color:#666}
 .draw .btns{display:flex;gap:12px;animation:fade .4s 2.2s both}
 /* 実機のすれ違い：ボタン、すすめる表示、すれ違った瞬間の波紋 */
-.demo{flex-wrap:wrap;gap:8px}
+.demo{flex-wrap:nowrap;gap:6px}
+.demo .linkbtn{white-space:nowrap;padding:8px 12px}
+/* 誰ともすれ違っていないとき：文字は画面の真ん中、ボタンはタブバーのすぐ上 */
+.home.isempty{display:flex;flex-direction:column;min-height:100dvh}
+.home.isempty .car-empty{flex:1;align-content:center;padding:16px}
+.home.isempty .demo{padding-top:0;margin-bottom:-8px}
 .linkbtn.live{color:var(--blue)}
 .linkbtn.live svg{width:14px;height:14px}
 .linkbtn.live.on{color:#2E8B3E;background:#E8F6E5}
@@ -1425,7 +1430,7 @@ function viewHome(){
       <div id="carInfo">${infoCard(list[UI.carIndex], { enc:true })}</div>`
     : S.live?.on ? `<div class="car-empty">まだ実際には誰ともすれ違っていません。<br>アプリを開いたまま出かけてみましょう。</div>`
     : `<div class="car-empty">まだ誰ともすれ違っていません。<br>すれ違い通信をオンにして出かけてみましょう。</div>`;
-  return `<div class="app wrap pad-nav home">${head}${body}
+  return `<div class="app wrap pad-nav home ${list.length ? '' : 'isempty'}">${head}${body}
     <div class="demo">${S.settings.passMode ? `<button class="linkbtn" data-act="simulate">${I.pass}すれ違いを試す（デモ）</button>${liveBtn()}`
       : `<button class="linkbtn" disabled>${I.pass}すれ違い通信はオフです（設定で変更）</button>`}</div></div>`;
 }
@@ -2235,7 +2240,7 @@ function notify(text, c, eid){ S.notifications.push({ id: uid(), text, at: Date.
 
 /* ================= actions ================= */
 function simulatePass(){
-  if (S.live?.on){ toast('実際に体験している間はデモは使えません。止めると試せます'); return; }
+  if (S.live?.on){ liveStop(true); toast('位置情報を使った実際のすれ違いを止めて、デモに切り替えました'); }   // デモを押したら、実際のすれ違い（位置情報）は解除する
   const s = S.settings; rollDay();
   if (S.passLog.count >= s.dailyLimit){ toast(`今日は上限の${s.dailyLimit}人に達しました。上限は設定で変えられます。`); return; }
   const n = Math.min(1 + Math.floor(Math.random()*2), s.dailyLimit - S.passLog.count), place = curPlace(); let added = 0, last;
@@ -2251,13 +2256,14 @@ function simulatePass(){
   UI.carIndex = 0; save(); render(); toast(`${s.location === 'off' ? '' : place.name + 'で'}${added}人とすれ違いました`);
 }
 /* ================= 実機のすれ違い（実際に体験する） =================
-   位置情報から「約150m四方のマス目の番号」だけをサーバーに送り、まわり9マスで10分以内にアプリを開いていた人と出会う。
+   位置情報から「約200m四方のマス目の番号」と「約50m単位に丸めた場所」だけをサーバーに送り、10分以内に200m以内でアプリを開いていた人と出会う。
    美術館に作品を飾っている人の作品が届く（飾っていなくても受け取れる）。細かい座標はサーバーに送らない */
 const LIVE_API = 'https://artoro-surechigai.netlify.app';
 const LV = { watch: null, timer: null, pos: null, name: '', busy: false, geoAt: null, warned: false };
-const liveCell = (lat, lng) => `${Math.floor(lat / 0.0015)}_${Math.floor(lng / 0.0018)}`;
+const liveCell = (lat, lng) => `${Math.floor(lat / 0.0018)}_${Math.floor(lng / 0.0022)}`;   // 約200m四方のマス目
+const liveRough = (lat, lng) => [Math.round(lat / 0.0005) * 0.0005, Math.round(lng / 0.0005) * 0.0005].map(v => +v.toFixed(4));   // 約50m単位に丸めた場所（200m以内かを確かめるため）
 function liveBtn(){
-  return S.live.on ? `<button class="linkbtn live on" data-act="liveStop"><span class="ldot"></span>実際に体験中（タップで止める）</button>`
+  return S.live.on ? `<button class="linkbtn live on" data-act="liveStop"><span class="ldot"></span>実際に体験中（止める）</button>`
     : `<button class="linkbtn live" data-act="liveAsk">${I.pin}実際に体験する</button>`;
 }
 // すれ違いで見せる作品：すれ違いに使う展示室の、自分で飾った作品（サムネが先頭）。非公開のときは送らない
@@ -2273,7 +2279,7 @@ function liveAsk(){
     : `<div class="lrec"><b>美術館を設定しましょう</b><span>まだ美術館に作品を飾っていません。設定しなくても作品は受け取れますが、作品を飾ると、すれ違った人にもあなたの作品が届きます。</span><button type="button" class="lgo" data-act="liveMuseum">美術館を設定する</button></div>`;
   modal(`<div class="dialog livedlg" role="dialog" aria-modal="true" aria-labelledby="dlgL"><h2 id="dlgL">実際にすれ違ってみる</h2>
     <p>位置情報を使って、近くでARTOROを開いている人とすれ違います。届くのは、美術館に作品を飾っている人の作品です。</p>${box}
-    <p class="lnote">送るのは約150m四方の「だいたいの場所」だけで、10分で消えます。アプリを開いているあいだだけ、すれ違えます。</p>
+    <p class="lnote">約200m以内にいる人とすれ違います。送るのは約50m単位の「だいたいの場所」だけで、10分で消えます。アプリを開いているあいだだけ、すれ違えます。</p>
     <div class="row"><button type="button" data-act="modalCancel">キャンセル</button><button type="button" class="ok" data-act="liveGo">はじめる</button></div></div>`);
 }
 function liveBegin(quiet){
@@ -2318,7 +2324,7 @@ async function liveTick(){
     const ws = liveShared(); let user = null;
     if (ws.length){ await liveUpload(ws).catch(() => {}); const up = ws.filter(w => S.live.up[liveWid(w)]);
       if (up.length) user = { name: S.me.name, handle: S.me.handle, avatarSeed: S.me.avatarSeed, works: up.map(w => ({ id: liveWid(w), title: w.title, desc: w.desc || '', tags: w.tags, aspect: w.aspect, k: S.live.pid + '/' + liveWid(w) })) }; }
-    const r = await fetch(`${LIVE_API}/api/pass`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ pid: S.live.pid, sec: S.live.sec, cell: liveCell(LV.pos.lat, LV.pos.lng), user }) });
+    const r = await fetch(`${LIVE_API}/api/pass`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ pid: S.live.pid, sec: S.live.sec, cell: liveCell(LV.pos.lat, LV.pos.lng), pos: liveRough(LV.pos.lat, LV.pos.lng), user }) });
     if (!r.ok) throw new Error(r.status); const j = await r.json(); LV.warned = false; liveReceive(j.near || []);
   } catch { if (!LV.warned){ LV.warned = true; toast('すれ違いのサーバーにつながりませんでした。通信状態を確かめてください'); } }
   finally { LV.busy = false; }
@@ -2706,7 +2712,7 @@ document.addEventListener('dragstart', e => { if (e.target.closest?.('img, canva
   window.addEventListener('focus', off); window.addEventListener('pageshow', off); })();
 applyFrameColor();   // ショップで選んだ額縁の色
 // 公開サイトでは、ブラウザやホーム画面のアプリが古い版を覚えていても、新しい版が出ていたら自動で読み込み直す
-const BUILD = '20261212070949';
+const BUILD = '20261212071409';
 (function checkUpdate(){
   if (!/github\.io$/.test(location.hostname)) return;
   const run = () => fetch(location.pathname + '?nocache=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
