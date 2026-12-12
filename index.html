@@ -1234,7 +1234,8 @@ function seedState(){
   });
   return {
     me: { name:'ME', handle:'me_artoro', bio:'イラストと版画をつくっています。', avatarSeed: 99, private:false },
-    myWorks: [
+    myWorks: [],
+    _oldSeed: [
       { id: uid(), title:'放課後の踊り場', desc:'校舎の階段で見た光。', tags:['イラスト','水彩画'], seed: 4411, style: 5, aspect:[3,4], at: now - 86400e3*6 },
       { id: uid(), title:'ふたり', desc:'友だちと撮った写真をもとに描きました。', tags:['イラスト','オリジナル'], seed: 9123, style: 0, aspect:[4,3], at: now - 86400e3*20 },
       { id: uid(), title:'くり返し', desc:'版画の試し刷り。', tags:['版画'], seed: 3141, style: 1, aspect:[4,5], at: now - 86400e3*40 },
@@ -1250,13 +1251,33 @@ if (!S || !S.me) S = seedState();
 migrateArt(); S.demoPlace = 'osakageidai';
 // デモのすれ違いは最新10件まで（押すたびにたまって地図が埋まらないように）。もらった作品（collection）は消さない
 const DEMO_MAX = 10;
-function pruneDemo(){ const d = (S.encounters || []).filter(e => !e.live).sort((a, b) => b.at - a.at);
+function pruneDemo(){ const d = (S.encounters || []).filter(e => !e.live && !isAIWork(e.work)).sort((a, b) => b.at - a.at);
   if (d.length <= DEMO_MAX) return false; const drop = new Set(d.slice(DEMO_MAX).map(e => e.id));
   S.encounters = S.encounters.filter(e => !drop.has(e.id)); return true; }
-if (pruneDemo()) try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){}
 // 実機のすれ違い用：端末ごとのID（だれかは分からない乱数）と合言葉、送った画像の記録、すれ違った人の美術館
 (function liveInit(){ const r = n => { const a = new Uint8Array(n); crypto.getRandomValues(a); return [...a].map(x => 'abcdefghijklmnopqrstuvwxyz0123456789'[x % 36]).join(''); };
   S.live ||= { on: false }; if (!S.live.pid){ S.live.pid = r(20); S.live.sec = r(32); } S.live.up ||= {}; S.live.met ||= {}; S.remote ||= {}; })();
+// AIの作品（自動で描いた作品）は、ガチャとホームのすれ違いには出さない。
+// 自分の作品が1点もないときの「初期設定」として、今までのAI作品から3点（同じタイトル・同じ作品は選ばない）を初回に1度だけ抽選して覚えておく
+const isAIWork = w => !!w && !w.img && !isReal(w.artist) && !w.artist?.rid;
+const REAL_LIST = ARTISTS.filter(isReal);
+function aiDefaults(){
+  delete S._oldSeed;
+  if (!Array.isArray(S.aiPick) || S.aiPick.length !== 3){
+    const pool = ARTISTS.filter(a => !isReal(a)).flatMap(museumOf).concat([
+      { id:'seed:4411', title:'放課後の踊り場', desc:'校舎の階段で見た光。', tags:['イラスト','水彩画'], seed: 4411, style: 5, aspect:[3,4] },
+      { id:'seed:9123', title:'ふたり', desc:'友だちと撮った写真をもとに描きました。', tags:['イラスト','オリジナル'], seed: 9123, style: 0, aspect:[4,3] },
+      { id:'seed:3141', title:'くり返し', desc:'版画の試し刷り。', tags:['版画'], seed: 3141, style: 1, aspect:[4,5] } ]);
+    for (let i = pool.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+    const titles = new Set(), ids = new Set(); S.aiPick = [];
+    for (const w of pool){ if (S.aiPick.length === 3) break; if (titles.has(w.title) || ids.has(w.id)) continue; titles.add(w.title); ids.add(w.id);
+      S.aiPick.push({ title: w.title, desc: w.desc || '', tags: w.tags.slice(), seed: w.seed, style: w.style, aspect: w.aspect.slice() }); }
+  }
+  if (!S.aiV1){   // 以前の初期作品（決まった3点）は、抽選した3点に置きかえる
+    S.myWorks = (S.myWorks || []).filter(w => w.img || ![4411, 9123, 3141].includes(w.seed)); S.aiV1 = true; }
+  if (!S.myWorks.length) S.myWorks = S.aiPick.map((w, i) => ({ id: uid(), ai: true, at: Date.now() - (i + 1) * 86400e3 * 7, ...w, tags: w.tags.slice(), aspect: w.aspect.slice() }));
+}
+aiDefaults(); pruneDemo(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){}
 // 実在の作家が加わったら、前から使っている人のデータにも、その人との「すれ違い」を1件足す
 (function addRealEncounters(){ let added = false; S.realSeen ||= [];
   const gone = h => /_b$/.test(h) && h.startsWith('RAVI__1010');   // 一時的にあったアカウント（今はフォルダごとのアカウントに分けた）
@@ -1327,7 +1348,7 @@ const thumbAlbum = () => passAlbum();
 const meAv = () => art(S.me.avatarSeed, 0, [1,1], 140);
 const artistAv = a => { const r = REAL_BY[a.handle]; return r && r.icon ? `img/works/${r.dir}/${r.icon}?v=2` : art(hash(a.handle), 0, [1,1], 120); };
 // 実際のすれ違いをしている間は、ホームには実際にすれ違った人だけを出す（デモの人は出さない。もらった作品はそのまま残る）
-function homeItems(){ const t = todayKey(); const passes = encs().filter(e => !S.live?.on || e.live); const today = passes.filter(c => todayKey(new Date(c.at)) === t); return { list: today.length ? today : passes.slice(0, 8), today: !!today.length }; }
+function homeItems(){ const t = todayKey(); const passes = encs().filter(e => (!S.live?.on || e.live) && !isAIWork(e.work)); const today = passes.filter(c => todayKey(new Date(c.at)) === t); return { list: today.length ? today : passes.slice(0, 8), today: !!today.length }; }
 
 /* ================= shared pieces ================= */
 function navHTML(){
@@ -1798,7 +1819,8 @@ function setCat(i){ UI.cat = (i + GACHA_CATS.length) % GACHA_CATS.length; render
 function draw(){
   rollDay(); if (S.coins.n <= 0 || UI.gPhase) return;
   const cat = GACHA_CATS[UI.cat];
-  let w, tries = 0; do { w = makeWork(Math.random, null, cat.tags); tries++; } while (isBlocked(w.artist.handle) && tries < 20);
+  const all = REAL_LIST.filter(a => !isBlocked(a.handle)).flatMap(realMuseum), ok = cat.tags ? all.filter(x => x.tags.some(t => cat.tags.includes(t))) : all;
+  const w = { ...pick(ok.length ? ok : all) };
   w.at = Date.now();
   const c = { id: uid(), source:'gacha', place:null, at: Date.now(), work: w };
   S.coins.n--; S.collection.push(c); if (S.settings.notifyGacha) notify(`ガチャで「${w.title}」（${w.artist.name}）が届きました`, c); save();
@@ -2280,7 +2302,7 @@ function simulatePass(){
   const n = Math.min(1 + Math.floor(Math.random()*2), s.dailyLimit - S.passLog.count), place = curPlace(); let added = 0, last;
   for (let i = 0; i < n; i++){
     let a, tries = 0; const met = h => isReal({ handle: h }) && S.encounters.some(e => e.work.artist.handle === h);   // 実在の作家とは1回だけ出会う
-    do { a = pick(ARTISTS); tries++; } while ((isBlocked(a.handle) || met(a.handle) || (s.receiveTags.length && !museumOf(a)[0].tags.some(t => s.receiveTags.includes(t)))) && tries < 40);
+    do { a = pick(REAL_LIST); tries++; } while ((isBlocked(a.handle) || met(a.handle) || (s.receiveTags.length && !museumOf(a)[0].tags.some(t => s.receiveTags.includes(t)))) && tries < 40);
     if (isBlocked(a.handle) || met(a.handle) || (s.receiveTags.length && !museumOf(a)[0].tags.some(t => s.receiveTags.includes(t)))) continue;
     // 届くのは相手のサムネ。作品は相手の美術館で1点選んでもらう
     last = { id: uid(), source:'pass', place, at: Date.now() - i*1000, work: museumOf(a)[0], pickedId: null }; S.encounters.push(last); added++;
@@ -2594,7 +2616,7 @@ document.addEventListener('click', e => {
     case 'tSe': S.settings.se = S.settings.se === false; Sound.applyVol(); save(); renderPage(true); break;
     case 'tPrivate': S.me.private = !S.me.private; save(); renderPage(true); break;
     case 'askReset': modal(`<div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="dlgR"><h2 id="dlgR">データを初期化</h2><p>受け取った作品・マイ美術館・設定をすべて消して、最初の状態に戻します。元に戻せません。</p><div class="row"><button data-act="modalCancel">キャンセル</button><button class="del" data-act="doReset">初期化</button></div></div>`); break;
-    case 'doReset': closeFx(); S = seedState(); S.demoPlace = 'osakageidai'; ensureAlbums(); save(); UI.pages = []; UI.tab = 'home'; UI.carIndex = 0; render(); toast('データを初期化しました'); break;
+    case 'doReset': { const keep = S.aiPick; closeFx(); S = seedState(); S.aiPick = keep; S.aiV1 = true; aiDefaults(); } S.demoPlace = 'osakageidai'; ensureAlbums(); save(); UI.pages = []; UI.tab = 'home'; UI.carIndex = 0; render(); toast('データを初期化しました'); break;
     default:
       if (d.act?.startsWith('go:')){ if (d.act === 'go:sound') UI.bgmPreview = null; push({ type:'settings', page: d.act.slice(3) }); }
       else if (d.act?.startsWith('noop:')) toast('デモ版のため、この機能は準備中です');
@@ -2747,7 +2769,7 @@ document.addEventListener('dragstart', e => { if (e.target.closest?.('img, canva
   window.addEventListener('focus', off); window.addEventListener('pageshow', off); })();
 applyFrameColor();   // ショップで選んだ額縁の色
 // 公開サイトでは、ブラウザやホーム画面のアプリが古い版を覚えていても、新しい版が出ていたら自動で読み込み直す
-const BUILD = '20261212072115';
+const BUILD = '20261212073108';
 (function checkUpdate(){
   if (!/github\.io$/.test(location.hostname)) return;
   const run = () => fetch(location.pathname + '?nocache=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
