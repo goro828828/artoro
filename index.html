@@ -591,6 +591,8 @@ body.shield img,body.shield canvas{filter:blur(40px)}
 .sp-word span{display:inline-block;opacity:0;transform:translateY(.4em)}
 .splash.p4 .sp-word span{animation:spLetter .35s cubic-bezier(.2,1.4,.4,1) forwards;animation-delay:calc(.12s + var(--i) * .13s)}
 @keyframes spLetter{to{opacity:1;transform:none}}
+.splash.p4 .sp-word span.last{animation:spLetterLast .42s cubic-bezier(.2,1.5,.4,1) forwards;animation-delay:calc(.12s + 5 * .13s + .2s)}   /* 最後の「O」は少し遅れて、トトンで着地 */
+@keyframes spLetterLast{0%{opacity:0;transform:translateY(-.5em) scale(.9)}35%{opacity:1;transform:translateY(-.12em)}55%{transform:translateY(0) scale(1.12,.88)}100%{opacity:1;transform:none}}
 .sp-start{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 56px);transform:translateX(-50%);height:52px;padding:0 34px;border-radius:0;background:none;color:#FF5A46;font-size:16px;font-weight:700;letter-spacing:.16em;box-shadow:none;opacity:0;pointer-events:none;white-space:nowrap}
 .splash.p5 .sp-start{pointer-events:auto;animation:spStartIn .5s ease forwards,spBlink 1.8s .5s ease-in-out infinite}
 @keyframes spStartIn{from{opacity:0;transform:translate(-50%,10px)}to{opacity:1;transform:translateX(-50%)}}
@@ -1029,6 +1031,11 @@ const Sound = (() => {
       g2.gain.setValueAtTime(0, t); g2.gain.linearRampToValueAtTime(.025, t + .025); g2.gain.exponentialRampToValueAtTime(.0001, t + .25);
       o.connect(g); g.connect(wet); o2.connect(g2); g2.connect(wet); o.start(t); o2.start(t); o.stop(t + .45); o2.stop(t + .3); },
     // ホームの作品一覧をスライドしたとき、1枚通り過ぎるごとに「ぽこ」。音の高さを少しずつ変えて「ぽこぽこぽこ」にする
+    // 最後の「O」の締め：「ト・トン」。軽い前打ちのあと、オクターブを重ねた少し長めの音で着地する
+    toton: t => { const f1 = mtof(79), f2 = mtof(84), f3 = mtof(72);
+      tone(seBus, { f: f1 * .62, t, dur: .05, glide: f1, vol: .09, a: .002, dec: .08 });
+      tone(seBus, { f: f2 * .62, t: t + .11, dur: .09, glide: f2, vol: .16, a: .002, dec: .22 }); tone(seBus, { f: f3, t: t + .11, dur: .12, vol: .1, a: .003, dec: .3 });
+      tone(seBus, { f: f2 * 2, t: t + .11, dur: .05, vol: .02, a: .001, dec: .06 }); },
     poko: (t, n = 0) => { const m = [67,69,72,74,76,79][((n % 6) + 6) % 6], f = mtof(m);
       tone(seBus, { f: f * .62, t, dur: .07, glide: f, vol: .14, a: .002, dec: .11 }); tone(seBus, { f: f * 2, t, dur: .04, vol: .018, a: .001, dec: .04 }); },
     // 起動：5色の風車が半回転して広がり、逆回転で縮む（0.9秒＋1.0秒）。「ふぉぉん…しゅるる」と、広がりで高く、縮みで低く
@@ -3024,7 +3031,7 @@ function gather(cv, t0){
 function showSplash(){
   const el = document.createElement('div'); el.className = 'splash'; el.setAttribute('aria-label', 'ARTORO');
   el.innerHTML = `<canvas class="sp-gather"></canvas>
-    <div class="sp-mid"><div class="sp-tile">${[1, 2, 3, 4, 5].map(k => `<img class="sp-band" src="img/splash/band${k}.png" alt="" style="--dl:${((k - 1) * 0.08).toFixed(2)}s;--fx:${k % 2 ? -40 : 40}%">`).join('')}</div><div class="sp-word">${[...'ARTORO'].map((ch, i) => `<span style="--i:${i}">${ch}</span>`).join('')}</div></div>
+    <div class="sp-mid"><div class="sp-tile">${[1, 2, 3, 4, 5].map(k => `<img class="sp-band" src="img/splash/band${k}.png" alt="" style="--dl:${((k - 1) * 0.08).toFixed(2)}s;--fx:${k % 2 ? -40 : 40}%">`).join('')}</div><div class="sp-word">${[...'ARTORO'].map((ch, i) => `<span style="--i:${i}"${i === 5 ? ' class="last"' : ''}>${ch}</span>`).join('')}</div></div>
     <button class="sp-start" type="button">タップしてはじめる</button>`;
   document.body.appendChild(el);
   let started = false;
@@ -3032,14 +3039,15 @@ function showSplash(){
   const next = () => { setTimeout(() => { el.classList.add('p2'); gather(el.querySelector('.sp-gather'), T0 + 250); }, 250);   // ② 集まる
     setTimeout(() => { el.classList.add('p3'); }, reduced ? 900 : 2200);                          // ③ アイコン
     setTimeout(() => el.classList.add('p4'), reduced ? 1100 : 3150);                          // ④ 文字
-    setTimeout(() => { el.classList.add('p5'); idle(); }, reduced ? 1300 : 4350); };          // タップしてはじめる（ここから、2秒そのままだとロゴがあそびだす）
+    setTimeout(() => { el.classList.add('p5'); idle(); }, reduced ? 1300 : 4600); };          // タップしてはじめる（ここから、2秒そのままだとロゴがあそびだす）
   next();   // ロード画面はなし。開いたらすぐ5色の風車から
   // オープニングの音。注意の「同意してはじめる」をタップしたので、ここから音が出せる（動きに合わせて鳴らす）
   if (!reduced){ Sound.unlock();
     Sound.se('splashB', .25);                                                 // 虹の風車：鉄琴とハープが駆け上がって広がり（0.9秒）、キラキラが舞い落ちて縮む（1.0秒）
     [0, 1, 2, 3, 4].forEach(k => Sound.se('poko', 2.2 + k * .08, k));         // ロゴの5色の帯が出る
-    [...'ARTORO'].forEach((_, i) => Sound.se('poko', 3.15 + .12 + i * .13, i + 2));   // 文字がひとつずつ跳ねる
-    Sound.se('sparkle', 4.35); }                                              // 「タップしてはじめる」
+    [...'ARTOR'].forEach((_, i) => Sound.se('poko', 3.15 + .12 + i * .13, i + 2));   // 文字がひとつずつ跳ねる
+    Sound.se('toton', 3.15 + .12 + 5 * .13 + .2);                            // 最後の「O」だけ少し遅れて「ト・トン」と締める
+    Sound.se('sparkle', 4.6); }                                              // 「タップしてはじめる」
   // スタート画面のあそび：2秒なにも触らないと、ランダムな順番で次々にくり返す。触ると止まり、また2秒で再開。ロゴのタップでもひとつ起きる
   let run = 0, tm = null;
   const idle = () => { clearTimeout(tm); const my = ++run;
@@ -3072,7 +3080,7 @@ document.addEventListener('dragstart', e => { if (e.target.closest?.('img, canva
   window.addEventListener('focus', off); window.addEventListener('pageshow', off); })();
 applyFrameColor();   // ショップで選んだ額縁の色
 // 公開サイトでは、ブラウザやホーム画面のアプリが古い版を覚えていても、新しい版が出ていたら自動で読み込み直す
-const BUILD = '20261212191130';
+const BUILD = '20261213024744';
 (function checkUpdate(){
   if (!/github\.io$/.test(location.hostname)) return;
   const run = () => fetch(location.pathname + '?nocache=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
