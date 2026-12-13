@@ -281,9 +281,17 @@ body.shield img,body.shield canvas{filter:blur(40px)}
 .uworks button{aspect-ratio:1;border-radius:10px;overflow:hidden;background:var(--bg2)}
 .uworks img{width:100%;height:100%;object-fit:cover;display:block}
 .ubio{margin:2px 0 4px;font-size:13px;color:#444;white-space:pre-wrap;max-width:320px}
-.usafe{display:flex;justify-content:center;gap:18px;margin-top:14px}
-.usafe button{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;color:var(--muted);padding:6px 4px}
-.usafe svg{width:13px;height:13px}
+.usafe{margin:18px auto 4px;width:min(340px,100%);border-top:1px solid #eee;padding-top:14px;text-align:center}
+.usafe h3{margin:0 0 8px;font-size:12px;font-weight:700;color:#666}
+.usafe .ubtns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.usafe .ubtns button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;border-radius:22px;font-size:13.5px;font-weight:700;border:1.5px solid #d4d4d4;color:#444;background:var(--bg)}
+.usafe .ubtns button.rep{border-color:rgba(232,88,63,.55);color:#D2452D}
+.usafe .ubtns button.isdone{border-style:dashed;color:#888;border-color:#ccc}
+.usafe .ubtns button:active{transform:scale(.97)}
+.usafe svg{width:17px;height:17px;flex:none}
+.usafe p{margin:8px 0 0;font-size:11px;color:#888;line-height:1.5}
+.dlist{margin:0 0 12px;padding:0;list-style:none;text-align:left;display:grid;gap:5px;font-size:12.5px;color:#444}
+.dlist li{display:flex;gap:7px;align-items:flex-start;line-height:1.45}.dlist li::before{content:"";flex:none;width:6px;height:6px;border-radius:50%;background:var(--coral);margin-top:.5em}
 .repdlg{width:min(320px,100%);text-align:left}.repdlg h2,.repdlg>p{text-align:center}
 .reps{display:grid;gap:2px;margin:0 0 8px}.reps label,.repblk{display:flex;align-items:center;gap:8px;font-size:13px;padding:6px 4px}
 .reps input,.repblk input{accent-color:var(--coral);width:16px;height:16px}.repblk{color:#555;margin-bottom:6px}
@@ -2254,13 +2262,19 @@ function pageDetail(P){
       ${P.from !== 'artist' ? `<button class="byline" data-act="toArtist"><img src="${artistAv(w.artist)}" alt="${esc(w.artist.name)}のプロフィール" data-act="openUser"><div><b>${esc(w.artist.name)}</b><br><span>@${esc(shownHandle(w.artist))}の美術館を見る</span></div>${I.chev}</button>` : ''}
     </div>
     <div class="pillbtns"><button class="pbtn" data-act="back">戻る</button>${c ? `<button class="pbtn red" data-act="askDelete">削除する</button>` : canPick ? `<button class="pbtn blue" data-act="askPick">この作品をもらう</button>` : ''}</div>
-    ${w.artist?.handle && !(w.artist.rid ? w.artist.rid === S.live.pid : w.artist.handle === S.me.handle && !REAL_BY[w.artist.handle]) && !isAIWork(w) ? `<div class="usafe"><button data-act="askBlock">${I.block}この人をブロック</button><button data-act="askReport">${I.flag || I.info}この作品を通報</button></div>` : ''}`);
+    ${w.artist?.handle && !(w.artist.rid ? w.artist.rid === S.live.pid : w.artist.handle === S.me.handle && !REAL_BY[w.artist.handle]) && !isAIWork(w) ? `${safeBox(w.artist, String(w.id).split(':').pop())}` : ''}`);
 }
 // タグの候補。入力中は候補の欄だけ書き換える（入力欄を作り直すと、日本語の変換が1文字で確定してしまうため）
 function tagSugg(d){
   const sugg = TAGS.filter(t => !d.tags.includes(t) && (!d.q || t.includes(d.q))).slice(0, 8);
   const qq = (d.q || '').replace(/^#/, '').trim(); const custom = qq && !TAGS.includes(qq) && !d.tags.includes(qq) ? qq : '';
   return `${custom ? `<button type="button" data-addtag="${esc(custom)}">＋ #${esc(custom)} を追加</button>` : ''}${sugg.map(t => `<button type="button" data-addtag="${esc(t)}">#${esc(t)}</button>`).join('')}`;
+}
+// ブロック・通報の欄（作品の詳細とプロフィールで共通）
+function safeBox(a, wid){
+  const done = (S.reported || []).some(r => r.handle === a.handle && (wid ? r.wid === wid : !r.wid));
+  return `<div class="usafe"><h3>困ったときは</h3><div class="ubtns"><button data-act="askBlock">${I.block}ブロック</button>${done ? `<button class="isdone" disabled>${I.check || I.flag}通報済み</button>` : `<button class="rep" data-act="askReport">${I.flag}${wid ? '作品を通報' : '通報'}</button>`}</div>
+    <p>ブロックすると、この人の作品は表示されず、今後すれ違っても届きません。<br>相手には知らされません。</p></div>`;
 }
 function pageForm(P){
   const d = P.draft;
@@ -2294,7 +2308,7 @@ function pageUser(P){
     <div class="uworks">${ws.slice(0, 6).map(w => `<button data-act="userMuseum" aria-label="${esc(w.title)}"><img src="${esc(src(w))}" alt=""></button>`).join('')}</div>
     <button class="pbtn red" data-act="userMuseum">${esc(a.name)}の美術館を見る</button>
     <p class="ucredit">© ${esc(a.name)}　作品の無断転載・AI学習への利用を禁止します</p>
-    <div class="usafe"><button data-act="askBlock">${I.block}ブロック</button><button data-act="askReport">${I.flag || I.info}通報</button></div></div>`);
+    ${safeBox(a, '')}</div>`);
 }
 function pageSettings(P){
   const shell = (t, b, r) => shellBase(t, b, r, false);
@@ -2315,7 +2329,7 @@ function pageSettings(P){
       <p class="help">ブラウザの決まりで、最初に画面をタップしたときから音が鳴ります。スマホのマナーモードでは鳴らないことがあります。</p>`);
   if (p === 'notify') return shell('お知らせ', `${trow(s.notifyPass,'tNotifyPass','すれ違い','誰かとすれ違って作品が届いたとき')}${trow(s.notifyGacha,'tNotifyGacha','ガチャ','ガチャで作品が届いたとき')}`);
   if (p === 'privacy') return shell('アカウントのプライバシー', trow(S.me.private,'tPrivate','非公開アカウント','オンにすると、あなたの美術館はすれ違った人だけが見られます。すれ違いで届くサムネはこれまでどおり届きます。'));
-  if (p === 'blocked') return shell('ブロック済み', S.blocked.length ? S.blocked.map(b => `<div class="srow"><img src="${artistAv(b)}" alt="" style="width:36px;height:36px;border-radius:50%"><span class="lbl">${esc(b.name)}<small>@${esc(shownHandle(b))}</small></span><button class="editbtn" data-unblock="${esc(b.handle)}">ブロックを解除</button></div>`).join('') : '<div class="empty">ブロックしている人はいません。作品の「削除する」からブロックできます。</div>');
+  if (p === 'blocked') return shell('ブロック済み', S.blocked.length ? S.blocked.map(b => `<div class="srow"><img src="${artistAv(b)}" alt="" style="width:36px;height:36px;border-radius:50%"><span class="lbl">${esc(b.name)}<small>@${esc(shownHandle(b))}</small></span><button class="editbtn" data-unblock="${esc(b.handle)}">ブロックを解除</button></div>`).join('') : '<div class="empty">ブロックしている人はいません。作品の詳細やプロフィールの下にある「ブロック」から設定できます。</div>');
   if (p === 'data'){ const bytes = (() => { try { return (localStorage.getItem(KEY) || '').length; } catch(e){ return 0; } })();
     return shell('データとストレージ', `<dl class="kv"><dt>すれ違った人</dt><dd>${(S.encounters || []).length}人</dd><dt>受け取った作品</dt><dd>${S.collection.length}点</dd><dt>マイ美術館</dt><dd>${S.myWorks.length}点</dd><dt>保存サイズ</dt><dd>${(bytes/1024).toFixed(1)} KB</dd></dl>
       <div class="pillbtns" style="padding-top:6px"><button class="pbtn red" data-act="askReset">データを初期化</button></div><p class="help" style="text-align:center">デモ版のデータは、このブラウザの中だけに保存されています。</p>`); }
@@ -2837,11 +2851,11 @@ document.addEventListener('click', e => {
       const mine = P.type === 'form';
       modal(`<div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="dlgT"><h2 id="dlgT">作品を削除</h2><p>この作品を削除してもよろしいですか？</p>
         <div class="row"><button data-act="modalCancel">キャンセル</button><button class="del" data-act="doDelete">削除</button></div></div>`); break; }
-    case 'askBlock': { const a = P.type === 'detail' ? P.w.artist : P.artist; modal(`<div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="dlgB"><h2 id="dlgB">@${esc(shownHandle(a))} をブロック</h2><p>この人の作品はコレクションから見えなくなり、今後すれ違っても届きません。設定からいつでも解除できます。</p><div class="row"><button data-act="modalCancel">キャンセル</button><button class="del" data-act="doBlock">ブロック</button></div></div>`); break; }
-    case 'doBlock': { const a = P.type === 'detail' ? P.w.artist : P.artist; if (!isBlocked(a.handle)) S.blocked.push({ name:a.name, handle:a.handle }); save(); closeFx(); UI.pages = UI.pages.filter(p => p.type !== 'detail' && !((p.kind === 'artist' || p.type === 'user') && p.artist.handle === a.handle)); toast(`@${a.handle} をブロックしました`); render(); break; }
+    case 'askBlock': { const a = P.type === 'detail' ? P.w.artist : P.artist; modal(`<div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="dlgB"><h2 id="dlgB">@${esc(shownHandle(a))} をブロック</h2><ul class="dlist"><li>この人の作品がコレクションやすれ違いの記録に表示されなくなります</li><li>今後すれ違っても、この人の作品は届きません</li><li>ブロックしたことは相手に知らされません</li><li>設定の「ブロック済み」からいつでも解除できます</li></ul><div class="row"><button data-act="modalCancel">キャンセル</button><button class="del" data-act="doBlock">ブロック</button></div></div>`); break; }
+    case 'doBlock': { const a = P.type === 'detail' ? P.w.artist : P.artist; if (!isBlocked(a.handle)) S.blocked.push({ name:a.name, handle:a.handle }); save(); closeFx(); UI.pages = UI.pages.filter(p => p.type !== 'detail' && !((p.kind === 'artist' || p.type === 'user') && p.artist.handle === a.handle)); toast(`@${shownHandle(a)} をブロックしました。設定の「ブロック済み」から解除できます`); render(); break; }
     case 'modalBg': if (e.target === b) closeFx(); break;
     case 'askReport': { const a = P.type === 'detail' ? P.w.artist : P.artist, wt = P.type === 'detail' ? `「${esc(P.w.title)}」` : `@${esc(shownHandle(a))}`;
-      modal(`<div class="dialog repdlg" role="dialog" aria-modal="true" aria-labelledby="dlgR"><h2 id="dlgR">${wt}を通報</h2><p>理由を選んでください。</p>
+      modal(`<div class="dialog repdlg" role="dialog" aria-modal="true" aria-labelledby="dlgR"><h2 id="dlgR">${wt}を通報</h2><p>当てはまる理由を選んでください。<br>通報したことは相手に知らされません。</p>
         <div class="reps">${[['inappropriate','不適切な内容（性的・暴力的など）'],['copyright','無断転載・なりすまし'],['spam','スパム・宣伝'],['other','その他']].map(([v, l], i) => `<label><input type="radio" name="rr" value="${v}" ${i ? '' : 'checked'}>${l}</label>`).join('')}</div>
         <label class="repblk"><input type="checkbox" id="rblk" checked>あわせてこの人をブロックする</label>
         <div class="row"><button data-act="modalCancel">キャンセル</button><button class="del" data-act="doReport">通報する</button></div></div>`); break; }
@@ -2849,7 +2863,7 @@ document.addEventListener('click', e => {
       const wid = P.type === 'detail' ? String(P.w.id).split(':').pop() : '';
       (S.reported ||= []).push({ handle: a.handle, rid: a.rid || null, reason, wid, at: Date.now() });
       save(); closeFx();
-      if (blk){ if (!isBlocked(a.handle)) S.blocked.push({ name: a.name, handle: a.handle }); save(); UI.pages = UI.pages.filter(p => p.type !== 'detail' && !((p.kind === 'artist' || p.type === 'user') && p.artist.handle === a.handle)); render(); }
+      if (blk){ if (!isBlocked(a.handle)) S.blocked.push({ name: a.name, handle: a.handle }); save(); UI.pages = UI.pages.filter(p => p.type !== 'detail' && !((p.kind === 'artist' || p.type === 'user') && p.artist.handle === a.handle)); render(); } else renderPage(true);
       toast(blk ? '通報してブロックしました' : '通報しました。ご協力ありがとうございます'); break; }
     case 'modalCancel': closeFx(); break;
     case 'avOk': avcDone(); break;
@@ -3080,7 +3094,7 @@ document.addEventListener('dragstart', e => { if (e.target.closest?.('img, canva
   window.addEventListener('focus', off); window.addEventListener('pageshow', off); })();
 applyFrameColor();   // ショップで選んだ額縁の色
 // 公開サイトでは、ブラウザやホーム画面のアプリが古い版を覚えていても、新しい版が出ていたら自動で読み込み直す
-const BUILD = '20261213024744';
+const BUILD = '20261213040359';
 (function checkUpdate(){
   if (!/github\.io$/.test(location.hostname)) return;
   const run = () => fetch(location.pathname + '?nocache=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
