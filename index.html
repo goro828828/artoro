@@ -606,6 +606,7 @@ body.shield img,body.shield canvas{filter:blur(40px)}
 @keyframes spStartIn{from{opacity:0;transform:translate(-50%,10px)}to{opacity:1;transform:translateX(-50%)}}
 @keyframes spBlink{0%,100%{opacity:1}50%{opacity:.4}}
 .info .credit{margin-top:6px;font-size:11px;color:#8a8a8a;letter-spacing:.02em}
+.info .credit,.ucredit{white-space:nowrap;overflow:hidden;line-height:17px}   /* 名前が長くても1行に収める（文字を小さくする） */
 </style>
 
 <style>body{margin:0}[hidden]{display:none!important}</style>
@@ -1553,7 +1554,7 @@ function infoCard(c, opts = {}){
     <div class="ttl">${esc(w.title)}</div>
     ${w.desc ? `<p class="cap ${opts.full ? 'full' : ''}">${linkify(w.desc)}</p>` : ''}
     <div class="tags">${w.tags.map(t => `<span class="tag">#${esc(t)}</span>`).join('')}</div>
-    <div class="meta">${placeBit}<span>${jdate(c.at || w.at)}</span>${w.artist ? `<span>@${esc(shownHandle(w.artist))}</span>` : ''}</div>${isReal(w.artist) ? `<div class="credit">© ${esc(w.artist.name)}　作品の無断転載・AI学習への利用を禁止します</div>` : ''}${opts.enc ? encStatus(c) : ''}</div>`;
+    <div class="meta">${placeBit}<span>${jdate(c.at || w.at)}</span>${w.artist ? `<span>@${esc(shownHandle(w.artist))}</span>` : ''}</div>${isReal(w.artist) ? `<div class="credit">© ${esc(w.artist.name)}　作品の無断転載・AI学習への利用を禁止</div>` : ''}${opts.enc ? encStatus(c) : ''}</div>`;
 }
 // すれ違った相手のサムネの下に出す「もらえる／もらった」表示
 function encStatus(e){
@@ -1910,6 +1911,18 @@ function zoomOutMap(){
 
 /* ---------- carousel ---------- */
 // 画面の高さが足りないとき（Safariの下のバーが出ているときなど）は、作品の額を小さくして、作品・説明・ボタンが1画面に収まるようにする
+// クレジットは1行に収める。はみ出すときは文字を少しずつ小さくし、それでも無理なら折り返す
+function fitCredits(root = document){
+  root.querySelectorAll('.info .credit, .ucredit').forEach(el => {
+    el.style.fontSize = el.style.letterSpacing = el.style.whiteSpace = '';
+    if (!el.clientWidth || el.scrollWidth <= el.clientWidth + 1) return;
+    let f = parseFloat(getComputedStyle(el).fontSize); el.style.letterSpacing = '0';
+    while (el.scrollWidth > el.clientWidth + 1 && f > 7.5){ f -= .25; el.style.fontSize = f + 'px'; }
+    if (el.scrollWidth > el.clientWidth + 1) el.style.whiteSpace = 'normal';
+  });
+}
+new MutationObserver(() => fitCredits()).observe(document.documentElement, { childList: true, subtree: true });
+addEventListener('resize', () => fitCredits());
 function fitHome(){
   const car = $('#car'), home = car?.closest('.home'); if (!car) return; car.style.removeProperty('--iw');
   const H = Math.min(innerHeight, window.visualViewport?.height || innerHeight), over = home.scrollHeight - H;
@@ -2307,7 +2320,7 @@ function pageUser(P){
     ${last ? `<p class="ulast">${I.pin}最後のすれ違い：${where}</p>` : ''}
     <div class="uworks">${ws.slice(0, 6).map(w => `<button data-act="userMuseum" aria-label="${esc(w.title)}"><img src="${esc(src(w))}" alt=""></button>`).join('')}</div>
     <button class="pbtn red" data-act="userMuseum">${esc(a.name)}の美術館を見る</button>
-    <p class="ucredit">© ${esc(a.name)}　作品の無断転載・AI学習への利用を禁止します</p>
+    <p class="ucredit">© ${esc(a.name)}　作品の無断転載・AI学習への利用を禁止</p>
     ${safeBox(a, '')}</div>`);
 }
 function pageSettings(P){
@@ -3094,7 +3107,7 @@ document.addEventListener('dragstart', e => { if (e.target.closest?.('img, canva
   window.addEventListener('focus', off); window.addEventListener('pageshow', off); })();
 applyFrameColor();   // ショップで選んだ額縁の色
 // 公開サイトでは、ブラウザやホーム画面のアプリが古い版を覚えていても、新しい版が出ていたら自動で読み込み直す
-const BUILD = '20261213040359';
+const BUILD = '20261213042129';
 (function checkUpdate(){
   if (!/github\.io$/.test(location.hostname)) return;
   const run = () => fetch(location.pathname + '?nocache=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
