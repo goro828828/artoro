@@ -607,6 +607,15 @@ body.shield img,body.shield canvas{filter:blur(40px)}
 @keyframes spBlink{0%,100%{opacity:1}50%{opacity:.4}}
 .info .credit{margin-top:6px;font-size:11px;color:#8a8a8a;letter-spacing:.02em}
 .info .credit,.ucredit{white-space:nowrap;overflow:hidden;line-height:17px}   /* 名前が長くても1行に収める（文字を小さくする） */
+/* タブレットの横画面など、幅が広い画面：すべての画面をスマホ幅の縦長の枠に収め、外側は黒にする */
+body{overflow-x:clip}
+@media (min-width:481px){
+  :root{--side:max(0px,calc(50% - 240px))}
+  html,body{background:#000}
+  .app{background:var(--bg);min-height:100dvh}
+  body::before,.nav,.whiteout,#shield,.page,.zview,.modal,.rainbow,.draw,.splash{left:var(--side)!important;right:var(--side)!important;width:auto!important}
+  .fab{right:calc(var(--side) + 20px)}
+}
 </style>
 
 <style>body{margin:0}[hidden]{display:none!important}</style>
@@ -2057,7 +2066,7 @@ function draw(){
 function rainbow(done){
   if (reduced){ done(); return; }
   const cols = ['#FF4D4D','#FF9F1C','#FFD23F','#3EC46D','#3FA9F5','#4D5BFF','#9B5DE5'];
-  const W = innerWidth, H = innerHeight, D = Math.ceil(Math.hypot(W, H)) + 40, N = 21, h = D / N;
+  const W = Math.min(innerWidth, 480), H = innerHeight, D = Math.ceil(Math.hypot(W, H)) + 40, N = 21, h = D / N;   // 枠の幅（最大480）に合わせる
   const el = document.createElement('div'); el.className = 'rainbow'; el.setAttribute('aria-hidden', 'true');
   let bars = '';
   for (let i = 0; i < N; i++){
@@ -3107,7 +3116,7 @@ document.addEventListener('dragstart', e => { if (e.target.closest?.('img, canva
   window.addEventListener('focus', off); window.addEventListener('pageshow', off); })();
 applyFrameColor();   // ショップで選んだ額縁の色
 // 公開サイトでは、ブラウザやホーム画面のアプリが古い版を覚えていても、新しい版が出ていたら自動で読み込み直す
-const BUILD = '20261213042129';
+const BUILD = '20261214060658';
 (function checkUpdate(){
   if (!/github\.io$/.test(location.hostname)) return;
   const run = () => fetch(location.pathname + '?nocache=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
